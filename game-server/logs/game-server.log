@@ -1,0 +1,464 @@
+13:22:22.493 [game= tick= team= request=] INFO  c.h.retail.RetailSimApplication - Starting RetailSimApplication using Java 26.0.1 with PID 29492 (/Users/sorinbirchi/SpiceRush/game-server/target/classes started by sorinbirchi in /Users/sorinbirchi/SpiceRush/game-server)
+13:22:22.494 [game= tick= team= request=] INFO  c.h.retail.RetailSimApplication - The following 1 profile is active: "local"
+13:22:22.508 [game= tick= team= request=] INFO  o.s.b.d.e.DevToolsPropertyDefaultsPostProcessor - Devtools property defaults active! Set 'spring.devtools.add-properties' to 'false' to disable
+13:22:22.509 [game= tick= team= request=] INFO  o.s.b.d.e.DevToolsPropertyDefaultsPostProcessor - For additional web related logging consider setting the 'logging.level.web' property to 'DEBUG'
+13:22:22.762 [game= tick= team= request=] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+13:22:22.789 [game= tick= team= request=] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 23 ms. Found 18 JPA repository interfaces.
+13:22:22.894 [game= tick= team= request=] WARN  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'gameLifecycle' of type [com.hackathon.retail.config.GameLifecycle] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying). Is this bean getting eagerly injected/applied to a currently created BeanPostProcessor [meterRegistryPostProcessor]? Check the corresponding BeanPostProcessor declaration and its dependencies/advisors. If this bean does not have to be post-processed, declare it with ROLE_INFRASTRUCTURE.
+13:22:22.895 [game= tick= team= request=] WARN  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'gameMutationAdvisor' of type [org.springframework.aop.support.DefaultPointcutAdvisor] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying). Is this bean getting eagerly injected/applied to a currently created BeanPostProcessor [meterRegistryPostProcessor]? Check the corresponding BeanPostProcessor declaration and its dependencies/advisors. If this bean does not have to be post-processed, declare it with ROLE_INFRASTRUCTURE.
+13:22:22.986 [game= tick= team= request=] INFO  o.s.boot.tomcat.TomcatWebServer - Tomcat initialized with port 8080 (http)
+13:22:22.991 [game= tick= team= request=] INFO  o.a.catalina.core.StandardService - Starting service [Tomcat]
+13:22:22.991 [game= tick= team= request=] INFO  o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/11.0.25]
+13:22:22.999 [game= tick= team= request=] INFO  o.s.b.w.c.s.WebApplicationContextInitializer - Root WebApplicationContext: initialization completed in 490 ms
+13:22:23.065 [game= tick= team= request=] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Starting...
+13:22:23.124 [game= tick= team= request=] INFO  com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:retailsim user=SA
+13:22:23.124 [game= tick= team= request=] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Start completed.
+13:22:23.140 [game= tick= team= request=] INFO  liquibase.database - Set default schema name to PUBLIC
+13:22:23.259 [game= tick= team= request=] INFO  liquibase.changelog - Creating database history table with name: PUBLIC.DATABASECHANGELOG
+13:22:23.283 [game= tick= team= request=] INFO  liquibase.changelog - Reading from PUBLIC.DATABASECHANGELOG
+13:22:23.347 [game= tick= team= request=] INFO  liquibase.snapshot - Creating snapshot
+13:22:23.430 [game= tick= team= request=] INFO  liquibase.lockservice - Successfully acquired change log lock
+13:22:23.430 [game= tick= team= request=] INFO  liquibase.command - Using deploymentId: 6383343061
+13:22:23.430 [game= tick= team= request=] INFO  liquibase.changelog - Reading from PUBLIC.DATABASECHANGELOG
+13:22:23.451 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/001-initial-schema.xml::001::hackathon
+13:22:23.454 [game= tick= team= request=] INFO  liquibase.changelog - Table team created
+13:22:23.455 [game= tick= team= request=] INFO  liquibase.changelog - Table store created
+13:22:23.456 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to store (owner_id)
+13:22:23.457 [game= tick= team= request=] INFO  liquibase.changelog - Table zone created
+13:22:23.457 [game= tick= team= request=] INFO  liquibase.changelog - Table zone_store created
+13:22:23.458 [game= tick= team= request=] INFO  liquibase.changelog - Primary key added to zone_store (zone_id,store_id)
+13:22:23.458 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to zone_store (zone_id)
+13:22:23.459 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to zone_store (store_id)
+13:22:23.460 [game= tick= team= request=] INFO  liquibase.changelog - Table supplier created
+13:22:23.461 [game= tick= team= request=] INFO  liquibase.changelog - Table supplier_contract created
+13:22:23.462 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to supplier_contract (team_id)
+13:22:23.462 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to supplier_contract (supplier_id)
+13:22:23.463 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to supplier_contract (store_id)
+13:22:23.464 [game= tick= team= request=] INFO  liquibase.changelog - Table shelf_inventory created
+13:22:23.464 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to shelf_inventory(store_id,product_category,quality_tier)
+13:22:23.465 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to shelf_inventory (store_id)
+13:22:23.465 [game= tick= team= request=] INFO  liquibase.changelog - Table store_pricing created
+13:22:23.466 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to store_pricing(store_id,product_category,quality_tier)
+13:22:23.466 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to store_pricing (store_id)
+13:22:23.467 [game= tick= team= request=] INFO  liquibase.changelog - Table transaction_log created
+13:22:23.467 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to transaction_log (store_id)
+13:22:23.468 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to transaction_log (zone_id)
+13:22:23.469 [game= tick= team= request=] INFO  liquibase.changelog - Table auction_round created
+13:22:23.469 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to auction_round (store_id)
+13:22:23.470 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to auction_round (winner_team_id)
+13:22:23.470 [game= tick= team= request=] INFO  liquibase.changelog - Table auction_bid created
+13:22:23.471 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to auction_bid (round_id)
+13:22:23.471 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to auction_bid (team_id)
+13:22:23.471 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/001-initial-schema.xml::001::hackathon ran successfully in 20ms
+13:22:23.474 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/002-seed-teams.xml::002::hackathon
+13:22:23.474 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+13:22:23.475 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+13:22:23.475 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+13:22:23.475 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+13:22:23.476 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+13:22:23.476 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+13:22:23.476 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/002-seed-teams.xml::002::hackathon ran successfully in 2ms
+13:22:23.477 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/003-auction-restricted.xml::003::hackathon
+13:22:23.480 [game= tick= team= request=] INFO  liquibase.changelog - Columns restricted(BOOLEAN) added to auction_round
+13:22:23.480 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/003-auction-restricted.xml::003::hackathon ran successfully in 3ms
+13:22:23.480 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/004-team-active.xml::004::hackathon
+13:22:23.483 [game= tick= team= request=] INFO  liquibase.changelog - Columns active(BOOLEAN) added to team
+13:22:23.483 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/004-team-active.xml::004::hackathon ran successfully in 2ms
+13:22:23.484 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/005-seed-additional-teams.xml::005-additional-bot-teams::hackathon
+13:22:23.485 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+13:22:23.485 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+13:22:23.485 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/005-seed-additional-teams.xml::005-additional-bot-teams::hackathon ran successfully in 1ms
+13:22:23.485 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/006-display-names-and-solo-team.xml::006-team-display-names::hackathon
+13:22:23.487 [game= tick= team= request=] INFO  liquibase.changelog - Columns display_name(VARCHAR(160)) added to team
+13:22:23.487 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/006-display-names-and-solo-team.xml::006-team-display-names::hackathon ran successfully in 2ms
+13:22:23.488 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/006-display-names-and-solo-team.xml::006-ruthless-solo-team::hackathon
+13:22:23.488 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+13:22:23.488 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/006-display-names-and-solo-team.xml::006-ruthless-solo-team::hackathon ran successfully in 0ms
+13:22:23.490 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/007-game.xml::005::hackathon
+13:22:23.490 [game= tick= team= request=] INFO  liquibase.changelog - Table game created
+13:22:23.491 [game= tick= team= request=] INFO  liquibase.changelog - Table game_team_state created
+13:22:23.491 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to game_team_state(game_id,team_id)
+13:22:23.492 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_team_state (game_id)
+13:22:23.492 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_team_state (team_id)
+13:22:23.493 [game= tick= team= request=] INFO  liquibase.changelog - Table game_store_state created
+13:22:23.493 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to game_store_state(game_id,store_id)
+13:22:23.493 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_state (game_id)
+13:22:23.494 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_state (store_id)
+13:22:23.494 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_state (owner_id)
+13:22:23.495 [game= tick= team= request=] INFO  liquibase.changelog - Table game_supplier_state created
+13:22:23.495 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to game_supplier_state(game_id,supplier_id)
+13:22:23.495 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_supplier_state (game_id)
+13:22:23.496 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_supplier_state (supplier_id)
+13:22:23.496 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/007-game.xml::005::hackathon ran successfully in 6ms
+13:22:23.497 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/008-game-fks.xml::006::hackathon
+13:22:23.498 [game= tick= team= request=] INFO  liquibase.changelog - Columns game_id(BIGINT) added to auction_round
+13:22:23.498 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to auction_round (game_id)
+13:22:23.499 [game= tick= team= request=] INFO  liquibase.changelog - Columns game_id(BIGINT) added to supplier_contract
+13:22:23.500 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to supplier_contract (game_id)
+13:22:23.501 [game= tick= team= request=] INFO  liquibase.changelog - Columns game_id(BIGINT) added to transaction_log
+13:22:23.501 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to transaction_log (game_id)
+13:22:23.504 [game= tick= team= request=] INFO  liquibase.changelog - Custom SQL executed
+13:22:23.505 [game= tick= team= request=] INFO  liquibase.changelog - Columns game_id(BIGINT) added to shelf_inventory
+13:22:23.505 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to shelf_inventory(game_id,store_id,product_category,quality_tier)
+13:22:23.506 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to shelf_inventory (game_id)
+13:22:23.506 [game= tick= team= request=] INFO  liquibase.changelog - Custom SQL executed
+13:22:23.507 [game= tick= team= request=] INFO  liquibase.changelog - Columns game_id(BIGINT) added to store_pricing
+13:22:23.507 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to store_pricing(game_id,store_id,product_category,quality_tier)
+13:22:23.508 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to store_pricing (game_id)
+13:22:23.508 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/008-game-fks.xml::006::hackathon ran successfully in 11ms
+13:22:23.509 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/009-map.xml::007::hackathon
+13:22:23.510 [game= tick= team= request=] INFO  liquibase.changelog - Table map created
+13:22:23.511 [game= tick= team= request=] INFO  liquibase.changelog - Columns map_id(BIGINT) added to zone
+13:22:23.511 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to zone (map_id)
+13:22:23.512 [game= tick= team= request=] INFO  liquibase.changelog - Columns map_id(BIGINT) added to supplier
+13:22:23.512 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to supplier (map_id)
+13:22:23.513 [game= tick= team= request=] INFO  liquibase.changelog - Columns map_id(BIGINT) added to game
+13:22:23.514 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game (map_id)
+13:22:23.514 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/009-map.xml::007::hackathon ran successfully in 5ms
+13:22:23.515 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/010-store-snapshots.xml::010::hackathon
+13:22:23.516 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key fk_si_game dropped
+13:22:23.516 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint uq_si_game_store_sku dropped from shelf_inventory
+13:22:23.517 [game= tick= team= request=] INFO  liquibase.changelog - Column shelf_inventory.game_id dropped
+13:22:23.517 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key fk_sp_game dropped
+13:22:23.517 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint uq_sp_game_store_sku dropped from store_pricing
+13:22:23.518 [game= tick= team= request=] INFO  liquibase.changelog - Column store_pricing.game_id dropped
+13:22:23.518 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to shelf_inventory(store_id,product_category,quality_tier)
+13:22:23.519 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to store_pricing(store_id,product_category,quality_tier)
+13:22:23.519 [game= tick= team= request=] INFO  liquibase.changelog - Table game_store_inventory created
+13:22:23.520 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_inventory (game_id)
+13:22:23.520 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_inventory (store_id)
+13:22:23.520 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to game_store_inventory(game_id,store_id,product_category,quality_tier)
+13:22:23.521 [game= tick= team= request=] INFO  liquibase.changelog - Table game_store_pricing created
+13:22:23.521 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_pricing (game_id)
+13:22:23.522 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_pricing (store_id)
+13:22:23.522 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to game_store_pricing(game_id,store_id,product_category,quality_tier)
+13:22:23.522 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/010-store-snapshots.xml::010::hackathon ran successfully in 7ms
+13:22:23.523 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/011-game-name.xml::011::hackathon
+13:22:23.524 [game= tick= team= request=] INFO  liquibase.changelog - Columns name(VARCHAR(200)) added to game
+13:22:23.524 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/011-game-name.xml::011::hackathon ran successfully in 1ms
+13:22:23.524 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/012-tick-audit.xml::012::hackathon
+13:22:23.525 [game= tick= team= request=] INFO  liquibase.changelog - Columns submitted_tick(BIGINT) added to supplier_contract
+13:22:23.527 [game= tick= team= request=] INFO  liquibase.changelog - Columns cancelled_tick(BIGINT) added to supplier_contract
+13:22:23.528 [game= tick= team= request=] INFO  liquibase.changelog - Table store_pricing_history created
+13:22:23.528 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/012-tick-audit.xml::012::hackathon ran successfully in 3ms
+13:22:23.528 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/013-playing-ticks.xml::013::hackathon
+13:22:23.529 [game= tick= team= request=] INFO  liquibase.changelog - Columns playing_ticks(BIGINT) added to game
+13:22:23.530 [game= tick= team= request=] INFO  liquibase.changelog - Custom SQL executed
+13:22:23.531 [game= tick= team= request=] INFO  liquibase.changelog - NOT NULL constraint has been added to game.playing_ticks
+13:22:23.532 [game= tick= team= request=] INFO  liquibase.changelog - Column game.playing_duration_minutes dropped
+13:22:23.532 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/013-playing-ticks.xml::013::hackathon ran successfully in 4ms
+13:22:23.532 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/014-security-query-indexes.xml::014-security-query-indexes::codex
+13:22:23.533 [game= tick= team= request=] INFO  liquibase.changelog - Index idx_contract_team_status created
+13:22:23.533 [game= tick= team= request=] INFO  liquibase.changelog - Index idx_pricing_history_variant created
+13:22:23.533 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/014-security-query-indexes.xml::014-security-query-indexes::codex ran successfully in 1ms
+13:22:23.534 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/015-game-scope-indexes.xml::015-game-scope-indexes::codex
+13:22:23.534 [game= tick= team= request=] INFO  liquibase.changelog - Index idx_contract_game_status_team created
+13:22:23.534 [game= tick= team= request=] INFO  liquibase.changelog - Index idx_round_game_status_id created
+13:22:23.534 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/015-game-scope-indexes.xml::015-game-scope-indexes::codex ran successfully in 0ms
+13:22:23.535 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/016-game-params.xml::016::hackathon
+13:22:23.552 [game= tick= team= request=] INFO  liquibase.changelog - Columns auction_poll_interval_ms(BIGINT),auction_bid_cooldown_ms(BIGINT),auction_max_stores_per_team(INT),auction_min_bid(BIGINT),auction_max_bid(BIGINT),contract_cancel_penalty_percent(INT),max_contract_duration_fraction(DOUBLE),initial_rating(DOUBLE),min_rating(DOUBLE),max_rating(DOUBLE),demand_per_customer(DOUBLE),fulfillment_target(DOUBLE),fulfillment_reward_scale(DOUBLE),stockout_penalty_scale(DOUBLE),rating_delta_scale(DOUBLE),demand_elasticity_k(DOUBLE),public_store_visibility(BOOLEAN),expose_queued_demand(BOOLEAN),spectator_price_visibility(BOOLEAN),player_store_revenue_visibility(BOOLEAN),player_store_revenue_summary_visibility(BOOLEAN),player_supplier_associations_visibility(BOOLEAN) added to game
+13:22:23.553 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/016-game-params.xml::016::hackathon ran successfully in 18ms
+13:22:23.553 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/017-game-team-results.xml::017::hackathon
+13:22:23.555 [game= tick= team= request=] INFO  liquibase.changelog - Columns final_score(BIGINT),inventory_value(BIGINT),contract_refund_value(BIGINT),team_name(VARCHAR(100)) added to game_team_state
+13:22:23.555 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/017-game-team-results.xml::017::hackathon ran successfully in 2ms
+13:22:23.556 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/018-competition-label.xml::018::hackathon
+13:22:23.557 [game= tick= team= request=] INFO  liquibase.changelog - Columns competition_label(VARCHAR(255)) added to game
+13:22:23.557 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/018-competition-label.xml::018::hackathon ran successfully in 1ms
+13:22:23.557 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/019-map-archive.xml::019::hackathon
+13:22:23.557 [game= tick= team= request=] INFO  liquibase.changelog - Columns archive(VARBINARY(67108864)) added to map
+13:22:23.558 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/019-map-archive.xml::019::hackathon ran successfully in 1ms
+13:22:23.558 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/019-auction-strategy.xml::019::hackathon
+13:22:23.559 [game= tick= team= request=] INFO  liquibase.changelog - Columns auction_strategy(VARCHAR(20)) added to game
+13:22:23.559 [game= tick= team= request=] INFO  liquibase.changelog - Columns batch_index(INT) added to auction_round
+13:22:23.560 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/019-auction-strategy.xml::019::hackathon ran successfully in 2ms
+13:22:23.560 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/020-auction-round-outcome.xml::020::hackathon
+13:22:23.561 [game= tick= team= request=] INFO  liquibase.changelog - Columns win_outcome(VARCHAR(32)) added to auction_round
+13:22:23.561 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/020-auction-round-outcome.xml::020::hackathon ran successfully in 1ms
+13:22:23.561 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/021-team-classification-status.xml::021-team-classification-status::system
+13:22:23.562 [game= tick= team= request=] INFO  liquibase.changelog - Columns classification_status(VARCHAR(16)),dsq_reason(VARCHAR(500)) added to game_team_state
+13:22:23.562 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/021-team-classification-status.xml::021-team-classification-status::system ran successfully in 1ms
+13:22:23.566 [game= tick= team= request=] INFO  liquibase.util - UPDATE SUMMARY
+13:22:23.566 [game= tick= team= request=] INFO  liquibase.util - Run:                         23
+13:22:23.566 [game= tick= team= request=] INFO  liquibase.util - Previously run:               0
+13:22:23.566 [game= tick= team= request=] INFO  liquibase.util - Filtered out:                 0
+13:22:23.566 [game= tick= team= request=] INFO  liquibase.util - -------------------------------
+13:22:23.566 [game= tick= team= request=] INFO  liquibase.util - Total change sets:           23
+13:22:23.566 [game= tick= team= request=] INFO  liquibase.util - Update summary generated
+13:22:23.567 [game= tick= team= request=] INFO  liquibase.command - Update command completed successfully.
+13:22:23.567 [game= tick= team= request=] INFO  liquibase.ui - Liquibase: Update has been successful. Rows affected: 32
+13:22:23.568 [game= tick= team= request=] INFO  liquibase.lockservice - Successfully released change log lock
+13:22:23.568 [game= tick= team= request=] INFO  liquibase.command - Command execution complete
+13:22:24.178 [game= tick= team= request=] INFO  org.hibernate.orm.jpa - HHH008540: Processing PersistenceUnitInfo [name: default]
+13:22:24.194 [game= tick= team= request=] INFO  org.hibernate.orm.core - HHH000001: Hibernate ORM core version 7.4.5.Final
+13:22:24.287 [game= tick= team= request=] INFO  o.s.o.j.p.SpringPersistenceUnitInfo - No LoadTimeWeaver setup: ignoring JPA class transformer
+13:22:24.301 [game= tick= team= request=] WARN  org.hibernate.orm.deprecation - HHH90000025: H2Dialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+13:22:24.304 [game= tick= team= request=] INFO  o.hibernate.orm.connections.pooling - HHH10001005: Database info:
+	Database JDBC URL [jdbc:h2:mem:retailsim]
+	Database driver: H2 JDBC Driver
+	Database dialect: H2Dialect
+	Database version: 2.4.240
+	Default catalog/schema: RETAILSIM/PUBLIC
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: 100
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+13:22:24.632 [game= tick= team= request=] INFO  org.hibernate.orm.core - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+13:22:24.643 [game= tick= team= request=] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+13:22:24.696 [game= tick= team= request=] INFO  o.s.d.j.r.q.QueryEnhancerFactories - Hibernate is in classpath; If applicable, HQL parser will be used.
+13:22:25.541 [game= tick= team= request=] WARN  o.s.b.s.a.UserDetailsServiceAutoConfiguration - 
+
+Using generated security password: 85630c15-92cf-40e4-a388-1bf75ed212fb
+
+This generated password is for development use only. Your security configuration must be updated before running your application in production.
+
+13:22:25.544 [game= tick= team= request=] INFO  o.s.s.c.a.a.c.InitializeUserDetailsBeanManagerConfigurer$InitializeUserDetailsManagerConfigurer - Global AuthenticationManager configured with UserDetailsService bean with name inMemoryUserDetailsManager
+13:22:25.700 [game= tick= team= request=] INFO  o.s.b.d.a.OptionalLiveReloadServer - LiveReload server is running on port 35729
+13:22:25.726 [game= tick= team= request=] INFO  o.s.b.a.e.web.EndpointLinksResolver - Exposing 2 endpoints beneath base path ''
+13:22:25.755 [game= tick= team= request=] INFO  o.s.boot.tomcat.TomcatWebServer - Tomcat started on port 8080 (http) with context path '/'
+13:22:25.760 [game= tick= team= request=] INFO  c.h.retail.RetailSimApplication - Started RetailSimApplication in 3.391 seconds (process running for 3.548)
+13:22:25.825 [game= tick= team= request=] INFO  c.h.retail.config.MapConfigLoader - Static config loaded: 24 stores, 8 zones, 7 suppliers (map: Default)
+14:31:35.500 [game= tick= team= request=] WARN  com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=58m12s173ms).
+14:34:42.118 [game= tick= team= request=] INFO  o.s.boot.tomcat.GracefulShutdown - Commencing graceful shutdown. Waiting for active requests to complete
+14:34:42.128 [game= tick= team= request=] INFO  o.s.boot.tomcat.GracefulShutdown - Graceful shutdown complete
+14:34:42.138 [game= tick= team= request=] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Closing JPA EntityManagerFactory for persistence unit 'default'
+14:34:42.144 [game= tick= team= request=] WARN  o.s.b.f.s.DisposableBeanAdapter - Invocation of destroy method failed on bean with name 'inMemoryDatabaseShutdownExecutor': org.h2.jdbc.JdbcSQLNonTransientConnectionException: Database is already closed (to disable automatic closing at VM shutdown, add ";DB_CLOSE_ON_EXIT=FALSE" to the db URL) [90121-240]
+14:34:42.144 [game= tick= team= request=] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Shutdown initiated...
+14:34:42.145 [game= tick= team= request=] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Shutdown completed.
+14:38:26.859 [game= tick= team= request=] INFO  c.h.retail.RetailSimApplication - Starting RetailSimApplication using Java 26.0.1 with PID 29861 (/Users/sorinbirchi/SpiceRush/game-server/target/classes started by sorinbirchi in /Users/sorinbirchi/SpiceRush/game-server)
+14:38:26.860 [game= tick= team= request=] INFO  c.h.retail.RetailSimApplication - The following 1 profile is active: "local"
+14:38:26.876 [game= tick= team= request=] INFO  o.s.b.d.e.DevToolsPropertyDefaultsPostProcessor - Devtools property defaults active! Set 'spring.devtools.add-properties' to 'false' to disable
+14:38:26.877 [game= tick= team= request=] INFO  o.s.b.d.e.DevToolsPropertyDefaultsPostProcessor - For additional web related logging consider setting the 'logging.level.web' property to 'DEBUG'
+14:38:27.140 [game= tick= team= request=] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+14:38:27.166 [game= tick= team= request=] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 23 ms. Found 18 JPA repository interfaces.
+14:38:27.277 [game= tick= team= request=] WARN  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'gameLifecycle' of type [com.hackathon.retail.config.GameLifecycle] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying). Is this bean getting eagerly injected/applied to a currently created BeanPostProcessor [meterRegistryPostProcessor]? Check the corresponding BeanPostProcessor declaration and its dependencies/advisors. If this bean does not have to be post-processed, declare it with ROLE_INFRASTRUCTURE.
+14:38:27.278 [game= tick= team= request=] WARN  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'gameMutationAdvisor' of type [org.springframework.aop.support.DefaultPointcutAdvisor] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying). Is this bean getting eagerly injected/applied to a currently created BeanPostProcessor [meterRegistryPostProcessor]? Check the corresponding BeanPostProcessor declaration and its dependencies/advisors. If this bean does not have to be post-processed, declare it with ROLE_INFRASTRUCTURE.
+14:38:27.378 [game= tick= team= request=] INFO  o.s.boot.tomcat.TomcatWebServer - Tomcat initialized with port 8080 (http)
+14:38:27.383 [game= tick= team= request=] INFO  o.a.catalina.core.StandardService - Starting service [Tomcat]
+14:38:27.383 [game= tick= team= request=] INFO  o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/11.0.25]
+14:38:27.392 [game= tick= team= request=] INFO  o.s.b.w.c.s.WebApplicationContextInitializer - Root WebApplicationContext: initialization completed in 515 ms
+14:38:27.466 [game= tick= team= request=] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Starting...
+14:38:27.540 [game= tick= team= request=] INFO  com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:retailsim user=SA
+14:38:27.540 [game= tick= team= request=] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Start completed.
+14:38:27.559 [game= tick= team= request=] INFO  liquibase.database - Set default schema name to PUBLIC
+14:38:27.685 [game= tick= team= request=] INFO  liquibase.changelog - Creating database history table with name: PUBLIC.DATABASECHANGELOG
+14:38:27.711 [game= tick= team= request=] INFO  liquibase.changelog - Reading from PUBLIC.DATABASECHANGELOG
+14:38:27.775 [game= tick= team= request=] INFO  liquibase.snapshot - Creating snapshot
+14:38:27.858 [game= tick= team= request=] INFO  liquibase.lockservice - Successfully acquired change log lock
+14:38:27.859 [game= tick= team= request=] INFO  liquibase.command - Using deploymentId: 6387907461
+14:38:27.859 [game= tick= team= request=] INFO  liquibase.changelog - Reading from PUBLIC.DATABASECHANGELOG
+14:38:27.881 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/001-initial-schema.xml::001::hackathon
+14:38:27.884 [game= tick= team= request=] INFO  liquibase.changelog - Table team created
+14:38:27.885 [game= tick= team= request=] INFO  liquibase.changelog - Table store created
+14:38:27.886 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to store (owner_id)
+14:38:27.887 [game= tick= team= request=] INFO  liquibase.changelog - Table zone created
+14:38:27.888 [game= tick= team= request=] INFO  liquibase.changelog - Table zone_store created
+14:38:27.888 [game= tick= team= request=] INFO  liquibase.changelog - Primary key added to zone_store (zone_id,store_id)
+14:38:27.889 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to zone_store (zone_id)
+14:38:27.889 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to zone_store (store_id)
+14:38:27.890 [game= tick= team= request=] INFO  liquibase.changelog - Table supplier created
+14:38:27.891 [game= tick= team= request=] INFO  liquibase.changelog - Table supplier_contract created
+14:38:27.892 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to supplier_contract (team_id)
+14:38:27.893 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to supplier_contract (supplier_id)
+14:38:27.893 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to supplier_contract (store_id)
+14:38:27.894 [game= tick= team= request=] INFO  liquibase.changelog - Table shelf_inventory created
+14:38:27.894 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to shelf_inventory(store_id,product_category,quality_tier)
+14:38:27.895 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to shelf_inventory (store_id)
+14:38:27.895 [game= tick= team= request=] INFO  liquibase.changelog - Table store_pricing created
+14:38:27.896 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to store_pricing(store_id,product_category,quality_tier)
+14:38:27.896 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to store_pricing (store_id)
+14:38:27.897 [game= tick= team= request=] INFO  liquibase.changelog - Table transaction_log created
+14:38:27.897 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to transaction_log (store_id)
+14:38:27.898 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to transaction_log (zone_id)
+14:38:27.899 [game= tick= team= request=] INFO  liquibase.changelog - Table auction_round created
+14:38:27.899 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to auction_round (store_id)
+14:38:27.900 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to auction_round (winner_team_id)
+14:38:27.900 [game= tick= team= request=] INFO  liquibase.changelog - Table auction_bid created
+14:38:27.901 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to auction_bid (round_id)
+14:38:27.902 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to auction_bid (team_id)
+14:38:27.902 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/001-initial-schema.xml::001::hackathon ran successfully in 21ms
+14:38:27.904 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/002-seed-teams.xml::002::hackathon
+14:38:27.905 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+14:38:27.905 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+14:38:27.905 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+14:38:27.906 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+14:38:27.906 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+14:38:27.906 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+14:38:27.906 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/002-seed-teams.xml::002::hackathon ran successfully in 2ms
+14:38:27.907 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/003-auction-restricted.xml::003::hackathon
+14:38:27.910 [game= tick= team= request=] INFO  liquibase.changelog - Columns restricted(BOOLEAN) added to auction_round
+14:38:27.910 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/003-auction-restricted.xml::003::hackathon ran successfully in 3ms
+14:38:27.910 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/004-team-active.xml::004::hackathon
+14:38:27.913 [game= tick= team= request=] INFO  liquibase.changelog - Columns active(BOOLEAN) added to team
+14:38:27.913 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/004-team-active.xml::004::hackathon ran successfully in 3ms
+14:38:27.914 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/005-seed-additional-teams.xml::005-additional-bot-teams::hackathon
+14:38:27.914 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+14:38:27.914 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+14:38:27.914 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/005-seed-additional-teams.xml::005-additional-bot-teams::hackathon ran successfully in 0ms
+14:38:27.915 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/006-display-names-and-solo-team.xml::006-team-display-names::hackathon
+14:38:27.917 [game= tick= team= request=] INFO  liquibase.changelog - Columns display_name(VARCHAR(160)) added to team
+14:38:27.917 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/006-display-names-and-solo-team.xml::006-team-display-names::hackathon ran successfully in 2ms
+14:38:27.917 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/006-display-names-and-solo-team.xml::006-ruthless-solo-team::hackathon
+14:38:27.918 [game= tick= team= request=] INFO  liquibase.changelog - New row inserted into team
+14:38:27.918 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/006-display-names-and-solo-team.xml::006-ruthless-solo-team::hackathon ran successfully in 1ms
+14:38:27.919 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/007-game.xml::005::hackathon
+14:38:27.920 [game= tick= team= request=] INFO  liquibase.changelog - Table game created
+14:38:27.920 [game= tick= team= request=] INFO  liquibase.changelog - Table game_team_state created
+14:38:27.921 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to game_team_state(game_id,team_id)
+14:38:27.921 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_team_state (game_id)
+14:38:27.922 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_team_state (team_id)
+14:38:27.922 [game= tick= team= request=] INFO  liquibase.changelog - Table game_store_state created
+14:38:27.922 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to game_store_state(game_id,store_id)
+14:38:27.923 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_state (game_id)
+14:38:27.923 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_state (store_id)
+14:38:27.924 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_state (owner_id)
+14:38:27.924 [game= tick= team= request=] INFO  liquibase.changelog - Table game_supplier_state created
+14:38:27.924 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to game_supplier_state(game_id,supplier_id)
+14:38:27.925 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_supplier_state (game_id)
+14:38:27.925 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_supplier_state (supplier_id)
+14:38:27.925 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/007-game.xml::005::hackathon ran successfully in 6ms
+14:38:27.926 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/008-game-fks.xml::006::hackathon
+14:38:27.927 [game= tick= team= request=] INFO  liquibase.changelog - Columns game_id(BIGINT) added to auction_round
+14:38:27.928 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to auction_round (game_id)
+14:38:27.929 [game= tick= team= request=] INFO  liquibase.changelog - Columns game_id(BIGINT) added to supplier_contract
+14:38:27.930 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to supplier_contract (game_id)
+14:38:27.930 [game= tick= team= request=] INFO  liquibase.changelog - Columns game_id(BIGINT) added to transaction_log
+14:38:27.931 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to transaction_log (game_id)
+14:38:27.935 [game= tick= team= request=] INFO  liquibase.changelog - Custom SQL executed
+14:38:27.936 [game= tick= team= request=] INFO  liquibase.changelog - Columns game_id(BIGINT) added to shelf_inventory
+14:38:27.937 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to shelf_inventory(game_id,store_id,product_category,quality_tier)
+14:38:27.937 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to shelf_inventory (game_id)
+14:38:27.937 [game= tick= team= request=] INFO  liquibase.changelog - Custom SQL executed
+14:38:27.938 [game= tick= team= request=] INFO  liquibase.changelog - Columns game_id(BIGINT) added to store_pricing
+14:38:27.939 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to store_pricing(game_id,store_id,product_category,quality_tier)
+14:38:27.939 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to store_pricing (game_id)
+14:38:27.939 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/008-game-fks.xml::006::hackathon ran successfully in 13ms
+14:38:27.940 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/009-map.xml::007::hackathon
+14:38:27.941 [game= tick= team= request=] INFO  liquibase.changelog - Table map created
+14:38:27.942 [game= tick= team= request=] INFO  liquibase.changelog - Columns map_id(BIGINT) added to zone
+14:38:27.942 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to zone (map_id)
+14:38:27.943 [game= tick= team= request=] INFO  liquibase.changelog - Columns map_id(BIGINT) added to supplier
+14:38:27.944 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to supplier (map_id)
+14:38:27.944 [game= tick= team= request=] INFO  liquibase.changelog - Columns map_id(BIGINT) added to game
+14:38:27.945 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game (map_id)
+14:38:27.945 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/009-map.xml::007::hackathon ran successfully in 5ms
+14:38:27.946 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/010-store-snapshots.xml::010::hackathon
+14:38:27.947 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key fk_si_game dropped
+14:38:27.947 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint uq_si_game_store_sku dropped from shelf_inventory
+14:38:27.948 [game= tick= team= request=] INFO  liquibase.changelog - Column shelf_inventory.game_id dropped
+14:38:27.948 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key fk_sp_game dropped
+14:38:27.948 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint uq_sp_game_store_sku dropped from store_pricing
+14:38:27.949 [game= tick= team= request=] INFO  liquibase.changelog - Column store_pricing.game_id dropped
+14:38:27.949 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to shelf_inventory(store_id,product_category,quality_tier)
+14:38:27.949 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to store_pricing(store_id,product_category,quality_tier)
+14:38:27.949 [game= tick= team= request=] INFO  liquibase.changelog - Table game_store_inventory created
+14:38:27.950 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_inventory (game_id)
+14:38:27.950 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_inventory (store_id)
+14:38:27.951 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to game_store_inventory(game_id,store_id,product_category,quality_tier)
+14:38:27.951 [game= tick= team= request=] INFO  liquibase.changelog - Table game_store_pricing created
+14:38:27.951 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_pricing (game_id)
+14:38:27.952 [game= tick= team= request=] INFO  liquibase.changelog - Foreign key constraint added to game_store_pricing (store_id)
+14:38:27.952 [game= tick= team= request=] INFO  liquibase.changelog - Unique constraint added to game_store_pricing(game_id,store_id,product_category,quality_tier)
+14:38:27.952 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/010-store-snapshots.xml::010::hackathon ran successfully in 6ms
+14:38:27.953 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/011-game-name.xml::011::hackathon
+14:38:27.954 [game= tick= team= request=] INFO  liquibase.changelog - Columns name(VARCHAR(200)) added to game
+14:38:27.954 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/011-game-name.xml::011::hackathon ran successfully in 1ms
+14:38:27.955 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/012-tick-audit.xml::012::hackathon
+14:38:27.956 [game= tick= team= request=] INFO  liquibase.changelog - Columns submitted_tick(BIGINT) added to supplier_contract
+14:38:27.957 [game= tick= team= request=] INFO  liquibase.changelog - Columns cancelled_tick(BIGINT) added to supplier_contract
+14:38:27.957 [game= tick= team= request=] INFO  liquibase.changelog - Table store_pricing_history created
+14:38:27.957 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/012-tick-audit.xml::012::hackathon ran successfully in 2ms
+14:38:27.958 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/013-playing-ticks.xml::013::hackathon
+14:38:27.959 [game= tick= team= request=] INFO  liquibase.changelog - Columns playing_ticks(BIGINT) added to game
+14:38:27.960 [game= tick= team= request=] INFO  liquibase.changelog - Custom SQL executed
+14:38:27.960 [game= tick= team= request=] INFO  liquibase.changelog - NOT NULL constraint has been added to game.playing_ticks
+14:38:27.961 [game= tick= team= request=] INFO  liquibase.changelog - Column game.playing_duration_minutes dropped
+14:38:27.961 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/013-playing-ticks.xml::013::hackathon ran successfully in 3ms
+14:38:27.962 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/014-security-query-indexes.xml::014-security-query-indexes::codex
+14:38:27.962 [game= tick= team= request=] INFO  liquibase.changelog - Index idx_contract_team_status created
+14:38:27.963 [game= tick= team= request=] INFO  liquibase.changelog - Index idx_pricing_history_variant created
+14:38:27.963 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/014-security-query-indexes.xml::014-security-query-indexes::codex ran successfully in 1ms
+14:38:27.963 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/015-game-scope-indexes.xml::015-game-scope-indexes::codex
+14:38:27.963 [game= tick= team= request=] INFO  liquibase.changelog - Index idx_contract_game_status_team created
+14:38:27.964 [game= tick= team= request=] INFO  liquibase.changelog - Index idx_round_game_status_id created
+14:38:27.964 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/015-game-scope-indexes.xml::015-game-scope-indexes::codex ran successfully in 1ms
+14:38:27.964 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/016-game-params.xml::016::hackathon
+14:38:27.981 [game= tick= team= request=] INFO  liquibase.changelog - Columns auction_poll_interval_ms(BIGINT),auction_bid_cooldown_ms(BIGINT),auction_max_stores_per_team(INT),auction_min_bid(BIGINT),auction_max_bid(BIGINT),contract_cancel_penalty_percent(INT),max_contract_duration_fraction(DOUBLE),initial_rating(DOUBLE),min_rating(DOUBLE),max_rating(DOUBLE),demand_per_customer(DOUBLE),fulfillment_target(DOUBLE),fulfillment_reward_scale(DOUBLE),stockout_penalty_scale(DOUBLE),rating_delta_scale(DOUBLE),demand_elasticity_k(DOUBLE),public_store_visibility(BOOLEAN),expose_queued_demand(BOOLEAN),spectator_price_visibility(BOOLEAN),player_store_revenue_visibility(BOOLEAN),player_store_revenue_summary_visibility(BOOLEAN),player_supplier_associations_visibility(BOOLEAN) added to game
+14:38:27.982 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/016-game-params.xml::016::hackathon ran successfully in 17ms
+14:38:27.982 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/017-game-team-results.xml::017::hackathon
+14:38:27.984 [game= tick= team= request=] INFO  liquibase.changelog - Columns final_score(BIGINT),inventory_value(BIGINT),contract_refund_value(BIGINT),team_name(VARCHAR(100)) added to game_team_state
+14:38:27.984 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/017-game-team-results.xml::017::hackathon ran successfully in 2ms
+14:38:27.985 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/018-competition-label.xml::018::hackathon
+14:38:27.986 [game= tick= team= request=] INFO  liquibase.changelog - Columns competition_label(VARCHAR(255)) added to game
+14:38:27.986 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/018-competition-label.xml::018::hackathon ran successfully in 1ms
+14:38:27.986 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/019-map-archive.xml::019::hackathon
+14:38:27.987 [game= tick= team= request=] INFO  liquibase.changelog - Columns archive(VARBINARY(67108864)) added to map
+14:38:27.987 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/019-map-archive.xml::019::hackathon ran successfully in 1ms
+14:38:27.987 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/019-auction-strategy.xml::019::hackathon
+14:38:27.988 [game= tick= team= request=] INFO  liquibase.changelog - Columns auction_strategy(VARCHAR(20)) added to game
+14:38:27.988 [game= tick= team= request=] INFO  liquibase.changelog - Columns batch_index(INT) added to auction_round
+14:38:27.989 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/019-auction-strategy.xml::019::hackathon ran successfully in 2ms
+14:38:27.989 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/020-auction-round-outcome.xml::020::hackathon
+14:38:27.990 [game= tick= team= request=] INFO  liquibase.changelog - Columns win_outcome(VARCHAR(32)) added to auction_round
+14:38:27.990 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/020-auction-round-outcome.xml::020::hackathon ran successfully in 1ms
+14:38:27.990 [game= tick= team= request=] INFO  liquibase.ui - Running Changeset: db/changelog/changes/021-team-classification-status.xml::021-team-classification-status::system
+14:38:27.991 [game= tick= team= request=] INFO  liquibase.changelog - Columns classification_status(VARCHAR(16)),dsq_reason(VARCHAR(500)) added to game_team_state
+14:38:27.991 [game= tick= team= request=] INFO  liquibase.changelog - ChangeSet db/changelog/changes/021-team-classification-status.xml::021-team-classification-status::system ran successfully in 1ms
+14:38:27.995 [game= tick= team= request=] INFO  liquibase.util - UPDATE SUMMARY
+14:38:27.995 [game= tick= team= request=] INFO  liquibase.util - Run:                         23
+14:38:27.996 [game= tick= team= request=] INFO  liquibase.util - Previously run:               0
+14:38:27.996 [game= tick= team= request=] INFO  liquibase.util - Filtered out:                 0
+14:38:27.996 [game= tick= team= request=] INFO  liquibase.util - -------------------------------
+14:38:27.996 [game= tick= team= request=] INFO  liquibase.util - Total change sets:           23
+14:38:27.996 [game= tick= team= request=] INFO  liquibase.util - Update summary generated
+14:38:27.996 [game= tick= team= request=] INFO  liquibase.command - Update command completed successfully.
+14:38:27.996 [game= tick= team= request=] INFO  liquibase.ui - Liquibase: Update has been successful. Rows affected: 32
+14:38:27.997 [game= tick= team= request=] INFO  liquibase.lockservice - Successfully released change log lock
+14:38:27.997 [game= tick= team= request=] INFO  liquibase.command - Command execution complete
+14:38:28.571 [game= tick= team= request=] INFO  org.hibernate.orm.jpa - HHH008540: Processing PersistenceUnitInfo [name: default]
+14:38:28.595 [game= tick= team= request=] INFO  org.hibernate.orm.core - HHH000001: Hibernate ORM core version 7.4.5.Final
+14:38:28.716 [game= tick= team= request=] INFO  o.s.o.j.p.SpringPersistenceUnitInfo - No LoadTimeWeaver setup: ignoring JPA class transformer
+14:38:28.732 [game= tick= team= request=] WARN  org.hibernate.orm.deprecation - HHH90000025: H2Dialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+14:38:28.736 [game= tick= team= request=] INFO  o.hibernate.orm.connections.pooling - HHH10001005: Database info:
+	Database JDBC URL [jdbc:h2:mem:retailsim]
+	Database driver: H2 JDBC Driver
+	Database dialect: H2Dialect
+	Database version: 2.4.240
+	Default catalog/schema: RETAILSIM/PUBLIC
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: 100
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+14:38:29.099 [game= tick= team= request=] INFO  org.hibernate.orm.core - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+14:38:29.111 [game= tick= team= request=] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+14:38:29.163 [game= tick= team= request=] INFO  o.s.d.j.r.q.QueryEnhancerFactories - Hibernate is in classpath; If applicable, HQL parser will be used.
+14:38:30.034 [game= tick= team= request=] WARN  o.s.b.s.a.UserDetailsServiceAutoConfiguration - 
+
+Using generated security password: e600ad0f-6744-4db7-ae46-541d09320234
+
+This generated password is for development use only. Your security configuration must be updated before running your application in production.
+
+14:38:30.037 [game= tick= team= request=] INFO  o.s.s.c.a.a.c.InitializeUserDetailsBeanManagerConfigurer$InitializeUserDetailsManagerConfigurer - Global AuthenticationManager configured with UserDetailsService bean with name inMemoryUserDetailsManager
+14:38:30.188 [game= tick= team= request=] INFO  o.s.b.d.a.OptionalLiveReloadServer - LiveReload server is running on port 35729
+14:38:30.211 [game= tick= team= request=] INFO  o.s.b.a.e.web.EndpointLinksResolver - Exposing 2 endpoints beneath base path ''
+14:38:30.236 [game= tick= team= request=] INFO  o.s.boot.tomcat.TomcatWebServer - Tomcat started on port 8080 (http) with context path '/'
+14:38:30.239 [game= tick= team= request=] INFO  c.h.retail.RetailSimApplication - Started RetailSimApplication in 3.521 seconds (process running for 3.656)
+14:38:30.300 [game= tick= team= request=] INFO  c.h.retail.config.MapConfigLoader - Static config loaded: 24 stores, 8 zones, 7 suppliers (map: Default)
+14:40:55.499 [game= tick= team= request=] INFO  o.a.tomcat.util.http.parser.Cookie - A cookie header was received [g_state={"i_l":0,"i_ll":1795988133484,"i_b":"PcRmTwKhB/rl6np/3oQCfCbhw60ExYIB0HQmbLpeZrY","i_e":{"enable_itp_optimization":24},"i_et":1795988133484}] that contained an invalid cookie. That cookie will be ignored.
+ Note: further occurrences of this error will be logged at DEBUG level.
+14:40:55.502 [game= tick= team= request=] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+14:40:55.502 [game= tick= team= request=] INFO  o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+14:40:55.504 [game= tick= team= request=] INFO  o.s.web.servlet.DispatcherServlet - Completed initialization in 2 ms
+14:40:55.522 [game=none tick=0 team= request=7744ecac-bd16-4802-9e3c-ee3ef167015a] WARN  c.h.retail.config.DiagnosticLog - event=limit.authentication.invalid_credentials total=1 suppressed=0 budget=authentication reason=invalid_credentials identity=127.0.0.1 allowance=30 periodMs=60000
+14:40:55.536 [game=none tick=0 team= request=7744ecac-bd16-4802-9e3c-ee3ef167015a] WARN  c.h.r.c.GameRequestContextFilter - event=request.401 total=1 suppressed=0 method=GET route=unmapped status=401 elapsedMs=5 phaseStart=LOBBY phaseEnd=LOBBY streamOpen=false
+14:52:05.213 [game= tick= team= request=] WARN  com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=3m37s477ms).
+14:54:35.426 [game= tick= team= request=] WARN  com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1m198ms).
+14:57:00.879 [game= tick= team= request=] INFO  o.s.boot.tomcat.GracefulShutdown - Commencing graceful shutdown. Waiting for active requests to complete
+14:57:00.888 [game= tick= team= request=] INFO  o.s.boot.tomcat.GracefulShutdown - Graceful shutdown complete
+14:57:00.899 [game= tick= team= request=] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Closing JPA EntityManagerFactory for persistence unit 'default'
+14:57:00.908 [game= tick= team= request=] WARN  o.s.b.f.s.DisposableBeanAdapter - Invocation of destroy method failed on bean with name 'inMemoryDatabaseShutdownExecutor': org.h2.jdbc.JdbcSQLNonTransientConnectionException: Database is already closed (to disable automatic closing at VM shutdown, add ";DB_CLOSE_ON_EXIT=FALSE" to the db URL) [90121-240]
+14:57:00.908 [game= tick= team= request=] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Shutdown initiated...
+14:57:00.909 [game= tick= team= request=] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Shutdown completed.
