@@ -113,37 +113,6 @@ func (e *Economist) OnAuction(v agent.AuctionView) ([]agent.Bid, []agent.Action)
 	return []agent.Bid{{RoundID: r.ID, Amount: amt}}, acts
 }
 
-func (e *Economist) OnTick(v agent.TickView) []agent.Action {
-	var out []agent.Action
-	R := v.R()
-	c := float64(v.MinListPrice()) * 1.25
-	price := agent.StaticPrice(R, c)
-	dur := twin.MaxDuration(v.P)
-	for _, m := range v.Mine {
-		if m.Price != price && m.Stock > 0 || m.Price == 0 {
-			p := price
-			if m.Stock == 0 && v.Tick < 2 {
-				p = agent.ParkPrice(R)
-			}
-			out = append(out, agent.Action{Kind: agent.SetPrice, Store: m.ID, Price: p})
-		}
-		live := 0
-		for _, ct := range v.Contracts {
-			if ct.Store == m.ID && ct.End > v.Tick+1 {
-				live += ct.Qty
-			}
-		}
-		pools := agent.Pools(v.WorldView, m.ID)
-		want, _ := twin.StoreSales(pools, price, R, 1<<30)
-		need := int(float64(want)*1.1) - live
-		if need > 0 && dur >= 2 && v.Tick+2 <= v.P.PlayingTicks {
-			for _, s := range v.Suppliers {
-				if s.Cap-s.Used >= need {
-					out = append(out, agent.Action{Kind: agent.Submit, Store: m.ID, Supplier: s.ID, Qty: need, Price: s.Price, Dur: dur})
-					break
-				}
-			}
-		}
-	}
-	return out
-}
+// OnTick prices at (R+c)/2 and restocks expected sales + 10%, with a contract length that the
+// cash can pay for (the full cost is charged up front; a 180-tick contract is unaffordable).
+func (e *Economist) OnTick(v agent.TickView) []agent.Action { return econTick(v) }

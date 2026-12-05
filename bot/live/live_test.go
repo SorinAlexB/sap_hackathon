@@ -491,3 +491,20 @@ func TestMissedWatcherStillPlansTickZero(t *testing.T) {
 		t.Fatalf("expected an immediate tick-0 plan, got %+v", bot.ticks)
 	}
 }
+
+// In LOBBY every balance is 0; the auction start assigns the starting balance. The first round
+// must be valued with that cash, not with the stale LOBBY balance.
+func TestAuctionStartAssumesStartingBalance(t *testing.T) {
+	r := testRunner()
+	r.phase = "LOBBY"
+	r.cash = []int64{0, 0}
+	r.P.StartingBalance = 100000
+	r.onAuctionEvent(&AuctionEvent{RoundID: 1, StoreName: "s10", Status: "OPEN", EndsAtEpochMs: time.Now().UnixMilli() + 9000}, time.Now())
+	if r.cash[0] != 100000 || r.cash[1] != 100000 || r.phase != "AUCTION" {
+		t.Errorf("cash %v phase %s", r.cash, r.phase)
+	}
+	v := r.auctionView()
+	if v.Teams[v.Me].Cash != 100000 {
+		t.Errorf("view cash %d", v.Teams[v.Me].Cash)
+	}
+}

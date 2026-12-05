@@ -454,6 +454,16 @@ func (r *Runner) onAuctionEvent(a *AuctionEvent, now time.Time) {
 	if !ok {
 		return
 	}
+	if r.phase != "PLAYING" && r.phase != "AUCTION" {
+		// the auction just started: the server assigned every team the starting balance, but our
+		// copy still holds the LOBBY balance (0). Without this the first round is valued with no cash.
+		for t := range r.cash {
+			if r.cash[t] == 0 {
+				r.cash[t] = r.P.StartingBalance
+			}
+		}
+		r.lastLB = time.Time{} // poll the real balances at once
+	}
 	if r.phase != "PLAYING" {
 		r.phase = "AUCTION"
 	}

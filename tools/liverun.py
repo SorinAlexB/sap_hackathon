@@ -51,6 +51,7 @@ def main():
     ap.add_argument("--tick-ms", type=int, default=2000)
     ap.add_argument("--round-seconds", type=int, default=2)
     ap.add_argument("--balance", type=int, default=100000)
+    ap.add_argument("--true-dpc", type=float, default=0, help="server demandPerCustomer (0 = server default 1.5); bots are not told")
     ap.add_argument("--extra", default="", help="extra flags for the twin bot, e.g. '--safe'")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
@@ -74,7 +75,8 @@ def main():
     ids = [by_key[n] for _, _, n in seats]
     st, g = call(base, "POST", "/admin/game/init", admin=adm, body={
         "name": f"liverun-{int(time.time())}", "tickIntervalMs": a.tick_ms, "playingTicks": a.ticks,
-        "auctionRoundDurationSeconds": a.round_seconds, "startingBalance": a.balance, "participatingTeamIds": ids, "mapId": None})
+        "auctionRoundDurationSeconds": a.round_seconds, "startingBalance": a.balance, "participatingTeamIds": ids, "mapId": None,
+        **({"demandPerCustomer": a.true_dpc} if a.true_dpc else {})})
     assert st == 200, (st, g)
     gid = g["gameId"]
     assert call(base, "POST", f"/admin/game/{gid}/publish", admin=adm)[0] == 200
