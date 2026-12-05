@@ -1,0 +1,14 @@
+== twin-br1
+loss A 0.1216 (growth +0.0000 hinge 0.1216 cvar 0.0000)
+loss B 0.2572 (growth -0.0634 hinge 0.1108 cvar 0.4195)
+VERDICT: reject (only 4 of 16 cells better) [+competition mixed T=500 dpc=1.50 +8.1% +famine nash T=500 dpc=1.50 +340.5% +famine smart T=500 dpc=1.50 +12.2% +famine snipers T=500 dpc=1.50 +32.1%]
+== twin-br2
+famine       nash   T=500   dpc=1.50  games  16  wins   6  mean rank  3.44  worth/best-rival  0.74  DNQ 4  | B vs A: +245.5% [+6.9%, +506.5%] DNQ(B) 1
+loss A 0.1216 (growth +0.0000 hinge 0.1216 cvar 0.0000)
+loss B 0.2221 (growth -0.0861 hinge 0.1002 cvar 0.4162)  DISQUALIFIED
+VERDICT: reject (a game ended without a store in famine nash T=500 dpc=1.50) []
+== twin-br3
+famine       nash   T=500   dpc=1.50  games  16  wins   6  mean rank  3.44  worth/best-rival  0.74  DNQ 4  | B vs A: +540.0% [-63.0%, +1232.4%] DNQ(B) 3
+loss A 0.1216 (growth +0.0000 hinge 0.1216 cvar 0.0000)
+loss B 2.1945 (growth +0.3153 hinge 0.1216 cvar 3.5152)  DISQUALIFIED
+VERDICT: reject (a game ended without a store in famine nash T=500 dpc=1.50) []

@@ -1,0 +1,14 @@
+gen  best-of-gen-loss  sigma   (loss vs defaults: negative = better)
+  0  -0.1724 (defaults 0.4290)  0.138
+  1  +0.0552 (defaults 0.4313)  0.131
+  2  -0.0087 (defaults 0.4122)  0.128
+  3  -0.3795 (defaults 0.4416)  0.123
+  4  -0.4412 (defaults 0.4328)  0.115
+  5  -0.5721 (defaults 0.4239)  0.112
+  6  -0.7187 (defaults 0.4341)  0.107
+  7  -0.7245 (defaults 0.3975)  0.111
+  8  -0.7265 (defaults 0.4440)  0.114
+  9  -0.7782 (defaults 0.4516)  0.114
+ 10  -0.1071 (defaults 0.3952)  0.111
+ 11  -0.5981 (defaults 0.4268)  0.108
+best (loss -0.7782 vs defaults on its generation's games) written to /tmp/br2.json; CMA mean to /tmp/br2.mean.json

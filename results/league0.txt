@@ -1,0 +1,14 @@
+Nash mix (exploitability 0.0000):
+  twin             weight 1.000   payoff vs mix 0.905
+  maniac           weight 0.000   payoff vs mix 0.622
+  economist        weight 0.000   payoff vs mix 0.807
+  sniper           weight 0.000   payoff vs mix 0.760
+  ratingbuilder    weight 0.000   payoff vs mix 0.787
+  supplyhog        weight 0.000   payoff vs mix 0.764
+  naive            weight 0.000   payoff vs mix 0.052
+  dumper           weight 0.000   payoff vs mix 0.251
+  cheapskate       weight 0.000   payoff vs mix 0.341
+  tierurgency      weight 0.000   payoff vs mix 0.796
+  latesniper       weight 0.000   payoff vs mix 0.444
+  baseline         weight 0.000   payoff vs mix 0.298
+  twin-safe        weight 0.000   payoff vs mix 0.773

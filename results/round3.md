@@ -47,3 +47,23 @@ The bot's clock measures round trips including the added delay, so its shot move
 best candidate: growth +1.5% but CVaR 0.09 → **reject** (2 of 12 cells better); CMA mean: growth +1.0%, CVaR 0.09 →
 **reject** (1 of 12). The in-sample gain was mostly selection luck (winner's curse); defaults kept. The optimiser stays
 available (`go run ./cmd/tune --opt cmaes`) and is used by the PSRO loop.
+
+## Tasks 5–6 — league (empirical game) and PSRO
+
+- `league0` (13 strategies: 11 zoo bots, twin, twin-safe; competition + default; 500 ticks): Nash mix = **pure twin**,
+  exploitability 0 — within our pool, nothing beats a field of our bot (zoo payoffs 0.05–0.81, twin-safe 0.77, twin 0.905).
+- PSRO with a CMA-ES best response against the Nash field:
+  | Iteration | Best response's payoff vs the previous mix | New Nash mix |
+  |---|---|---|
+  | 1 | 1.559 (mix value 0.905) | br1 0.77, twin 0.23 |
+  | 2 | 1.462 (mix value 1.095) | br2 0.39, br1 0.37, twin 0.24 |
+  | 3 | 1.384 (mix value 1.225) | br3 0.71, br2 0.29 (twin 0) |
+  The gains shrink (+56%, +34%, +13%): converging. Best responses lower the auction cash reserve (8 → ~4 ticks), take
+  the late-jump cover at the maximum (CoverQ → 1), cap bids slightly lower (MaxFrac ~0.84) and outbid harder for cheap
+  drills (GapOverbid ~0.45): against copies of itself, stores go to whoever can afford to outbid.
+- **Selection gate** (held-out seeds 15000; competition, default, glut, famine × nash(league3), mixed, smart, snipers;
+  16 games per cell): br1 growth +6.3% but CVaR 0.42 → reject; br2 growth +8.6% but a game without a store (famine) →
+  reject; br3 → reject (3 games without a store, CVaR 3.5). **Shipped parameters: the defaults** (v2 + depletion).
+- Lesson: the bot is exploitable by more aggressive copies of itself, but every such variant buys it with a much worse
+  tail and a non-zero risk of ending without a store against strong fields. In famine against the Nash mix even the
+  defaults miss a store in 4/16 games (8 strong teams, 6 stores: structural).
