@@ -251,8 +251,13 @@ func (r *Runner) bootstrap(ctx context.Context) error {
 	r.P = p
 	r.openEv, r.mineStock, r.lastPrice = map[int64]*AuctionEvent{}, map[int]int{}, map[int]int64{}
 	r.applyState(&st)
+	sup := make([]map[string]interface{}, len(r.supID))
+	for i := range r.supID {
+		sup[i] = map[string]interface{}{"price": r.supPrice[i], "cap": r.supCap[i]}
+	}
 	r.logf("lobby", map[string]interface{}{"team": r.teamName, "me": r.me, "teams": len(r.teams), "stores": n,
-		"zones": len(r.zones), "suppliers": len(r.supID), "phase": st.Phase, "params": p})
+		"zones": len(r.zones), "suppliers": len(r.supID), "phase": st.Phase, "params": p,
+		"teamNames": r.teams, "storeIDs": r.storeID, "supIDs": r.supID, "shelf": r.shelf, "zoneInfo": r.zones, "supInfo": sup})
 	r.Bot.OnLobby(r.worldView())
 	return nil
 }
@@ -466,7 +471,7 @@ func (r *Runner) onAuctionEvent(a *AuctionEvent, now time.Time) {
 				}
 			}
 			r.closed = append(r.closed, cr)
-			r.logf("closed", map[string]interface{}{"store": a.StoreName, "winner": cr.Winner, "price": cr.Price,
+			r.logf("closed", map[string]interface{}{"store": a.StoreName, "idx": i, "winner": cr.Winner, "price": cr.Price,
 				"high": a.CurrentHighBid, "outcome": a.WinOutcome, "mine": cr.Winner == r.me})
 		})
 	}()
@@ -722,7 +727,35 @@ func (r *Runner) contractList(tick int) []twin.Contract {
 	return out
 }
 
+// logState records the end-of-tick state for tools/crosscheck: everything the twin must reproduce.
+func (r *Runner) logState(tick int) {
+	if r.O.Log == nil {
+		return
+	}
+	stock := map[string]int{}
+	for i, n := range r.mineStock {
+		stock[fmt.Sprint(i)] = n
+	}
+	var cs []map[string]interface{}
+	for _, c := range r.contracts {
+		si, ok1 := r.storeIdx[c.StoreID]
+		sj, ok2 := r.supIdx[c.SupplierID]
+		if !ok1 || !ok2 {
+			continue
+		}
+		start := int64(-1)
+		if c.StartTick != nil {
+			start = *c.StartTick
+		}
+		cs = append(cs, map[string]interface{}{"id": c.ContractID, "store": si, "sup": sj, "qty": c.QuantityPerTick,
+			"offer": c.OfferedPrice, "dur": c.DurationTicks, "end": c.EndTick, "start": start, "status": c.Status})
+	}
+	r.logf("state", map[string]interface{}{"tick": tick, "cash": append([]int64(nil), r.cash...),
+		"rating": append([]float64(nil), r.rating...), "owner": append([]int(nil), r.owner...), "stock": stock, "contracts": cs})
+}
+
 func (r *Runner) runOnTick(tick int, refresh bool) {
+	r.logState(tick)
 	v := r.tickView(tick, refresh)
 	acts := r.Bot.OnTick(v)
 	r.runActions(tick, acts)
