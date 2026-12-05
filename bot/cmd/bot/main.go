@@ -1,6 +1,6 @@
 // Command bot plays one game on a running SpiceRush server as one team.
 //
-//	go run ./cmd/bot --api-key KEY --ticks 50 [--server URL] [--agent twin|naive|economist]
+//	go run ./cmd/bot --api-key KEY --ticks 50 [--server URL] [--agent twin|naive|baseline|economist|sniper|ratingbuilder|supplyhog|maniac|dumper|cheapskate|tierurgency]
 //	                 [--dpc 1.5] [--k 3] [--tick-ms 2000] [--params file.json] [--safe] [--log run.jsonl]
 //
 // --ticks is the number of PLAYING ticks announced by the organisers: it is not in the API.
@@ -30,7 +30,7 @@ import (
 func main() {
 	server := flag.String("server", "http://localhost:8080", "game server base URL")
 	key := flag.String("api-key", "", "team API key (required)")
-	name := flag.String("agent", "twin", "twin | naive | economist")
+	name := flag.String("agent", "twin", "twin or an opponent: naive baseline economist sniper ratingbuilder supplyhog maniac dumper cheapskate tierurgency")
 	ticks := flag.Int("ticks", 0, "PLAYING ticks announced by the organisers (required)")
 	dpc := flag.Float64("dpc", 1.5, "announced demandPerCustomer (the bot calibrates it)")
 	k := flag.Float64("k", 3, "announced demandElasticityK (the bot calibrates it)")
@@ -92,13 +92,13 @@ func main() {
 		tb := twinbot.New("twin", p, *seed)
 		tb.Log = logf
 		bot = tb
-	case "naive":
-		bot = zoo.NewNaive()
-	case "economist":
-		bot = zoo.NewEconomist()
 	default:
-		slog.Error("unknown --agent", "agent", *name)
-		os.Exit(2)
+		z, ok := zoo.ByName(*name, *seed)
+		if !ok {
+			slog.Error("unknown --agent", "agent", *name, "known", append([]string{"twin"}, zoo.Names()...))
+			os.Exit(2)
+		}
+		bot = z
 	}
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
