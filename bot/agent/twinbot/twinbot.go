@@ -39,6 +39,7 @@ type Bot struct {
 	prev     *agent.TickView
 	prevSet  map[int]int64 // price in force during the next shopping step, per store
 	prevAtSh map[int]int   // predicted stock at the next shopping step, per store
+	cancels  map[int]bool  // contracts we asked to cancel after the previous view
 	priced   map[int]bool
 
 	// Log receives one line per decision when set (live bot writes JSONL).
@@ -50,9 +51,11 @@ func New(name string, p Params, seed int64) *Bot {
 	if p.Safe {
 		p.Pricing.RivalWeight = 0
 	}
-	return &Bot{P: p, name: name, auc: auction.New(p.Auction, seed), price: pricing.New(p.Pricing),
+	b := &Bot{P: p, name: name, auc: auction.New(p.Auction, seed), price: pricing.New(p.Pricing),
 		sup: supply.New(p.Supply), riv: estimator.NewRivals(),
-		prevSet: map[int]int64{}, prevAtSh: map[int]int{}, priced: map[int]bool{}}
+		prevSet: map[int]int64{}, prevAtSh: map[int]int{}, cancels: map[int]bool{}, priced: map[int]bool{}}
+	b.auc.Log = b.log
+	return b
 }
 
 func (b *Bot) Name() string { return b.name }
@@ -96,9 +99,20 @@ func (b *Bot) observe(v agent.TickView) {
 	}
 	var own []estimator.Own
 	for _, m := range p.Mine {
-		atShop, ok := b.prevAtSh[m.ID]
-		if !ok {
+		if _, ok := b.prevAtSh[m.ID]; !ok {
 			continue
+		}
+		// exact stock at the shopping step: last stock plus deliveries of the contracts that were
+		// ACTIVE at the start of this tick (not the supply plan's forecast)
+		in := 0
+		for _, c := range p.Contracts {
+			if c.Store == m.ID && c.Status == twin.Active && c.Start <= p.Tick && c.End >= v.Tick && !b.cancels[c.ID] {
+				in += c.Qty
+			}
+		}
+		atShop := m.Stock + in
+		if shelf := p.Stores[m.ID].Shelf; atShop > shelf {
+			atShop = shelf
 		}
 		price := b.prevSet[m.ID]
 		sold := atShop - stockNow[m.ID]
@@ -112,7 +126,7 @@ func (b *Bot) observe(v agent.TickView) {
 			demanded = model
 		}
 		own = append(own, estimator.Own{Store: m.ID, Price: price, Demanded: demanded, Sold: sold})
-		if b.P.Calibrate && sold < atShop && sold > 0 {
+		if b.P.Calibrate && sold > 0 {
 			st := p.Stores[m.ID]
 			var cust []int
 			for _, zi := range st.Zones {
@@ -126,7 +140,8 @@ func (b *Bot) observe(v agent.TickView) {
 				}
 				cust = append(cust, twin.Customers(p.Zones[zi].Pop, st.Rating, total, n))
 			}
-			b.cal.Add(estimator.Obs{Customers: cust, Price: price, Sold: sold, AvgList: p.AvgListPrice()})
+			// sold out: willing demand was at least what we sold
+			b.cal.Add(estimator.Obs{Customers: cust, Price: price, Sold: sold, AvgList: p.AvgListPrice(), AtLeast: sold >= atShop})
 		}
 	}
 	b.riv.Update(v, own)
@@ -161,6 +176,12 @@ func (b *Bot) OnTick(v agent.TickView) []agent.Action {
 	// 2. supply plan
 	plan := b.sup.Plan(v, sales)
 	acts := plan.Actions
+	b.cancels = map[int]bool{}
+	for _, a := range acts {
+		if a.Kind == agent.Cancel {
+			b.cancels[a.ContractID] = true
+		}
+	}
 	// 3. final prices given the stock that will be on the shelf
 	for _, m := range v.Mine {
 		c := plan.UnitCost[m.ID]

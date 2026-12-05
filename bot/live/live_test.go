@@ -434,3 +434,60 @@ func TestChaosInjectsAfterTheServerAnswered(t *testing.T) {
 		t.Errorf("about half of the failures must happen after the server applied the request: %d of %d", seen, unknown)
 	}
 }
+
+// recBot records what the adapter shows the agent.
+type recBot struct {
+	ticks []agent.TickView
+}
+
+func (b *recBot) Name() string                                              { return "rec" }
+func (b *recBot) OnLobby(agent.WorldView)                                   {}
+func (b *recBot) OnAuction(agent.AuctionView) ([]agent.Bid, []agent.Action) { return nil, nil }
+func (b *recBot) OnTick(v agent.TickView) []agent.Action                    { b.ticks = append(b.ticks, v); return nil }
+
+// A bot restarted in the middle of PLAYING must not run a tick-0 plan before it has seen the
+// contracts it already signed: it would order every store's supply a second time.
+func TestRestartMidGameDoesNotReplanFromScratch(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "[]") }))
+	defer srv.Close()
+	r := testRunner()
+	r.C = NewClient(srv.URL, "k")
+	bot := &recBot{}
+	r.Bot = bot
+	r.ctx, r.msgs = context.Background(), make(chan func(), 16)
+	r.phase, r.joined, r.tick = "PLAYING", "PLAYING", 20
+	start := int64(15)
+	// the reconnect snapshot: tick, then market and contracts (zone-stats only comes with the next tick)
+	r.onEvent(Event{Tick: &TickEvent{Tick: 20, Phase: "PLAYING"}})
+	r.onEvent(Event{Market: &MarketEvent{Stores: []MarketStore{{StoreID: 11, UsedShelfSpace: 90}}}})
+	r.onEvent(Event{Contracts: &ContractsEvent{Contracts: []ContractState{{ContractID: 3, SupplierID: 5, StoreID: 11, QuantityPerTick: 80,
+		OfferedPrice: 18, DurationTicks: 12, StartTick: &start, EndTick: 26, Status: "ACTIVE"}}}})
+	if len(bot.ticks) != 0 {
+		t.Fatalf("acted on the snapshot: tick %d with %d contracts", bot.ticks[0].Tick, len(bot.ticks[0].Contracts))
+	}
+	// the next real tick: the bot acts once, knowing its contract and stock
+	r.onEvent(Event{Tick: &TickEvent{Tick: 21, Phase: "PLAYING"}})
+	r.onEvent(Event{Zone: &ZoneStatsEvent{}})
+	r.onEvent(Event{Market: &MarketEvent{Stores: []MarketStore{{StoreID: 11, UsedShelfSpace: 85}}}})
+	r.onEvent(Event{Contracts: &ContractsEvent{Contracts: []ContractState{{ContractID: 3, SupplierID: 5, StoreID: 11, QuantityPerTick: 80,
+		OfferedPrice: 18, DurationTicks: 12, StartTick: &start, EndTick: 26, Status: "ACTIVE"}}}})
+	if len(bot.ticks) != 1 || bot.ticks[0].Tick != 21 || len(bot.ticks[0].Contracts) != 1 || bot.ticks[0].Mine[0].Stock != 85 {
+		t.Fatalf("views: %+v", bot.ticks)
+	}
+}
+
+// A normal start (joined in LOBBY) whose watcher missed the phase change still acts at once.
+func TestMissedWatcherStillPlansTickZero(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "[]") }))
+	defer srv.Close()
+	r := testRunner()
+	r.C = NewClient(srv.URL, "k")
+	bot := &recBot{}
+	r.Bot = bot
+	r.ctx, r.msgs = context.Background(), make(chan func(), 16)
+	r.phase, r.joined = "AUCTION", "LOBBY"
+	r.onEvent(Event{Tick: &TickEvent{Tick: 1, Phase: "PLAYING"}})
+	if len(bot.ticks) != 1 || bot.ticks[0].Tick != 0 {
+		t.Fatalf("expected an immediate tick-0 plan, got %+v", bot.ticks)
+	}
+}

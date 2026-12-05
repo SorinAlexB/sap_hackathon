@@ -14,8 +14,10 @@ import (
 
 // Params tune the auction policy.
 type Params struct {
-	Aggr         float64 // bid this multiple of what the field has been paying (rho x reference price)
-	RhoPrior     float64 // prior for clearing price / reference price
+	Aggr         float64 // multiple of the observed late jump added on top of the high bid
+	RhoPrior     float64 // prior for clearing price / reference price (expected price of later stores)
+	PriorCover   float64 // cover as a share of the ceiling until 3 rounds have been observed
+	CoverQ       float64 // quantile of observed late jumps used as cover
 	DNQMargin    int     // enter must-win mode when rounds left minus rivals' open slots falls below this
 	MCSamples    int     // random orders sampled for the opportunity cost
 	CostDur      int     // contract length assumed for unit cost
@@ -25,7 +27,7 @@ type Params struct {
 
 // DefaultParams are the starting values before tuning.
 func DefaultParams() Params {
-	return Params{Aggr: 1.25, RhoPrior: 1, DNQMargin: 2, MCSamples: 48, CostDur: 12, ReserveTicks: 8, MaxFrac: 0.9}
+	return Params{Aggr: 1.25, RhoPrior: 1, PriorCover: 0.05, CoverQ: 0.8, DNQMargin: 2, MCSamples: 48, CostDur: 12, ReserveTicks: 8, MaxFrac: 0.9}
 }
 
 // Decider is the auction policy for one team.
@@ -40,19 +42,28 @@ type Decider struct {
 	plan    roundPlan
 	lastBid int // MsLeft at our last attempt in this round
 	tries   int
+
+	// late-jump model: how much the high bid rises after the moment we would shoot
+	hbShot map[int]int64 // round id -> high bid at our shot time (or our own bid, if higher)
+	jumps  []float64
+
+	// Log receives one row per round decision when set.
+	Log func(kind string, fields map[string]interface{})
 }
 
 type roundPlan struct {
 	valid   bool
-	amount  int64
+	amount  int64 // upper bound for a normal bid
 	ceiling int64
+	cover   float64
 	mustWin bool
 	hardCap int64
 }
 
 // New returns an auction policy.
 func New(p Params, seed int64) *Decider {
-	return &Decider{P: p, rng: rand.New(rand.NewSource(seed)), rho: p.RhoPrior, refAt: map[int]float64{}, round: -1}
+	return &Decider{P: p, rng: rand.New(rand.NewSource(seed)), rho: p.RhoPrior, refAt: map[int]float64{}, round: -1,
+		hbShot: map[int]int64{}}
 }
 
 // unitCost is the assumed replacement cost per unit.
@@ -301,10 +312,9 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 	if rivalSlots == 0 {
 		guaranteed = v.P.MinBid
 	}
-	market := d.P.Aggr*d.rho*ref[r.Store] + 1
-	amount := math.Min(math.Min(ceiling, float64(guaranteed)), market)
 	d.plan.ceiling = int64(math.Floor(math.Min(ceiling, float64(guaranteed))))
-	d.plan.amount = int64(math.Floor(amount))
+	d.plan.cover = d.cover(ceiling)
+	d.plan.amount = int64(math.Floor(math.Min(ceiling, float64(guaranteed))))
 
 	// DNQ guard: rivals could take every remaining store
 	if me.Stores == 0 && len(v.Remaining)-rivalSlots < d.P.DNQMargin {
@@ -317,22 +327,57 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 			hard = float64(me.Cash)
 		}
 		d.plan.hardCap = int64(math.Min(hard, float64(guaranteed)))
-		if d.plan.amount < v.P.MinBid {
-			d.plan.amount = v.P.MinBid
-		}
 	}
+	if d.Log != nil {
+		d.Log("auction", map[string]interface{}{"round": r.ID, "store": r.Store, "profit": math.Round(profit[r.Store]),
+			"later": math.Round(later), "ref": math.Round(ref[r.Store]), "rho": math.Round(d.rho*1000) / 1000,
+			"ceiling": d.plan.ceiling, "cover": math.Round(d.plan.cover), "mustWin": d.plan.mustWin, "hardCap": d.plan.hardCap,
+			"budget": math.Round(budget), "jumps": len(d.jumps)})
+	}
+}
+
+// cover is how far above the visible high bid to bid: the CoverQ quantile of the late jumps
+// observed so far (times Aggr), or a share of the ceiling before there is data.
+func (d *Decider) cover(ceiling float64) float64 {
+	if len(d.jumps) < 3 {
+		return math.Max(1, d.P.PriorCover*ceiling)
+	}
+	s := append([]float64(nil), d.jumps...)
+	sort.Float64s(s)
+	q := s[int(d.P.CoverQ*float64(len(s)-1))]
+	return math.Max(1, d.P.Aggr*q)
 }
 
 func (d *Decider) learn(v agent.AuctionView) {
 	for ; d.seen < len(v.Closed); d.seen++ {
 		c := v.Closed[d.seen]
 		ref, ok := d.refAt[c.Store]
-		if !ok || ref <= 0 || c.Winner < 0 {
-			continue
+		if ok && ref > 0 && c.Winner >= 0 {
+			ratio := math.Max(0.01, math.Min(3, float64(c.Price)/ref))
+			d.rho = 0.7*d.rho + 0.3*ratio
 		}
-		ratio := math.Max(0.1, math.Min(3, float64(c.Price)/ref))
-		d.rho = 0.7*d.rho + 0.3*ratio
 	}
+}
+
+// observeShot records the high bid at the moment we would shoot, and the jump after it when
+// the round closes (closed rounds arrive in order; the open round id identifies them).
+func (d *Decider) observeShot(v agent.AuctionView, r agent.Round) {
+	if _, ok := d.hbShot[r.ID]; !ok && r.MsLeft <= v.SafeMs+100 {
+		d.hbShot[r.ID] = r.HighBid
+	}
+}
+
+func (d *Decider) closeShot(id int, c agent.ClosedRound, me int) {
+	hb, ok := d.hbShot[id]
+	if !ok {
+		return
+	}
+	delete(d.hbShot, id)
+	jump := 0.0
+	if c.Winner != me && c.HighBid > hb {
+		jump = float64(c.HighBid - hb)
+	}
+	d.jumps = append(d.jumps, jump)
 }
 
 // OnAuction returns at most one bid for the open round.
@@ -343,9 +388,13 @@ func (d *Decider) OnAuction(v agent.AuctionView) []agent.Bid {
 	}
 	r := v.Open[0]
 	if r.ID != d.round {
+		if d.round >= 0 && len(v.Closed) > 0 {
+			d.closeShot(d.round, v.Closed[len(v.Closed)-1], v.Me)
+		}
 		d.round, d.tries, d.lastBid = r.ID, 0, 1<<30
 		d.prepare(v, r)
 	}
+	d.observeShot(v, r)
 	pl := d.plan
 	if v.Teams[v.Me].Stores >= v.P.MaxStoresPerTeam || r.Leader == v.Me {
 		return nil
@@ -361,15 +410,18 @@ func (d *Decider) OnAuction(v agent.AuctionView) []agent.Bid {
 		if d.lastBid-r.MsLeft < v.P.BidCooldownMs+100 && d.tries > 0 {
 			return nil
 		}
-		amount := pl.amount
+		// start cheap just above the visible high bid and escalate; if we are still not leading at
+		// the last safe shot, bid the hard cap: ending the auction without a store is the one
+		// outcome the scoring cannot recover from. We only pay it when someone contests us.
+		cover := pl.cover
 		for i := 0; i < d.tries; i++ {
-			amount = amount*3/2 + 1
+			cover *= 2
 		}
-		if amount <= r.HighBid {
-			amount = r.HighBid + 1 + r.HighBid/4
+		amount := r.HighBid + 1 + int64(cover)
+		if r.MsLeft <= v.SafeMs+slack+v.P.BidCooldownMs {
+			amount = pl.hardCap
 		}
-		lastShot := r.MsLeft <= v.SafeMs+slack+v.P.BidCooldownMs
-		if lastShot || amount > pl.hardCap {
+		if amount > pl.hardCap {
 			amount = pl.hardCap
 		}
 		if amount <= r.HighBid || amount < v.P.MinBid {
@@ -382,11 +434,12 @@ func (d *Decider) OnAuction(v agent.AuctionView) []agent.Bid {
 	if !final || d.tries > 0 {
 		return nil
 	}
-	amount := pl.amount
-	if amount <= r.HighBid {
-		amount = r.HighBid + 1
+	// one late shot: the visible high bid plus cover for a rival bidding after us, never above the ceiling
+	amount := r.HighBid + 1 + int64(pl.cover)
+	if amount > pl.amount {
+		amount = pl.amount
 	}
-	if amount > pl.ceiling || amount < v.P.MinBid {
+	if amount <= r.HighBid || amount < v.P.MinBid {
 		return nil
 	}
 	d.tries++

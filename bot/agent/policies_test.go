@@ -191,3 +191,16 @@ func TestCalibratorRecoversParameters(t *testing.T) {
 		t.Error("parse limit")
 	}
 }
+
+func TestCalibratorUsesSoldOutTicksAsLowerBounds(t *testing.T) {
+	c := estimator.NewCalibrator(1.5, 3)
+	avg := 21.857142857142858
+	// every tick sells out at 60 units: only a lower bound on demand
+	for i := 0; i < 5; i++ {
+		c.Add(estimator.Obs{Customers: []int{100}, Price: 40, Sold: 60, AvgList: avg, AtLeast: true})
+	}
+	// pool round(100 x dpc); at 40 (R=65.57) willing reaches 60 first at dpc 1.53, so anything lower is ruled out
+	if b := c.Best(); b.DPC < 1.53 {
+		t.Errorf("sold-out ticks must rule out demand below the sales: %+v", b)
+	}
+}

@@ -53,6 +53,7 @@ type Runner struct {
 	supUsed     []int
 
 	phase     string
+	joined    string // phase when this process started: PLAYING means a restart mid-game
 	tick      int
 	owner     []int
 	rating    []float64
@@ -146,7 +147,7 @@ func (r *Runner) bootstrap(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("GET /game/state: %w", err)
 	}
-	r.teamName, r.phase, r.tick = me.TeamName, st.Phase, st.Tick
+	r.teamName, r.phase, r.tick, r.joined = me.TeamName, st.Phase, st.Tick, st.Phase
 	r.teamIdx = map[string]int{}
 	for n := range st.TeamDisplayNames {
 		if n != "Spectator" {
@@ -251,6 +252,13 @@ func (r *Runner) bootstrap(ctx context.Context) error {
 	r.P = p
 	r.openEv, r.mineStock, r.lastPrice = map[int64]*AuctionEvent{}, map[int]int{}, map[int]int64{}
 	r.applyState(&st)
+	if st.Phase == "AUCTION" {
+		for i, o := range r.owner {
+			if o >= 0 {
+				r.seen[i] = true // sold before we connected; unsold earlier rounds remain unknown
+			}
+		}
+	}
 	sup := make([]map[string]interface{}, len(r.supID))
 	for i := range r.supID {
 		sup[i] = map[string]interface{}{"price": r.supPrice[i], "cap": r.supCap[i]}
@@ -382,7 +390,14 @@ func (r *Runner) onTickEvent(t *TickEvent, now time.Time) {
 		return
 	}
 	if !r.playStarted {
-		r.startPlaying(nil)
+		if r.joined == "PLAYING" || r.joined == "FINISHED" {
+			// A restart mid-game: never run a tick-0 plan, because the contracts already signed
+			// arrive in the snapshot after this event. Act on the next complete tick instead.
+			r.playStarted = true
+			r.logf("rejoined", map[string]interface{}{"tick": t.Tick})
+		} else {
+			r.startPlaying(nil) // the watcher missed the phase change: act now
+		}
 	}
 	if t.Tick <= r.tick && r.tick > 0 {
 		return // replayed by a reconnect snapshot

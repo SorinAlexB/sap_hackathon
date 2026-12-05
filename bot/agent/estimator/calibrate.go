@@ -8,13 +8,15 @@ import (
 	"spicerush/twin"
 )
 
-// Obs is one store-tick where sales were not limited by stock, so units sold equal
+// Obs is one store-tick of our own sales. When sales were not limited by stock, units sold equal
 // willing demand exactly: sold = sum over zones round(round(customers*DPC) * (1 - price/(K*avg))).
+// When the shelf sold out (AtLeast) it only bounds willing demand from below.
 type Obs struct {
 	Customers []int // per served zone, from public ratings before the tick
 	Price     int64
 	Sold      int
 	AvgList   float64
+	AtLeast   bool // the shelf sold out: willing demand was at least Sold
 }
 
 // Calib is the current belief about the demand parameters.
@@ -78,7 +80,8 @@ func (c *Calibrator) Add(o Obs) {
 	c.obs = append(c.obs, o)
 	for i, d := range c.dpcs {
 		for j, k := range c.ks {
-			if predict(o, d, k) != o.Sold {
+			pr := predict(o, d, k)
+			if pr != o.Sold && !(o.AtLeast && pr > o.Sold) {
 				c.miss[i][j]++
 			}
 		}
