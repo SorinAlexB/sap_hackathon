@@ -38,6 +38,8 @@ func main() {
 	paramsFile := flag.String("params", "", "JSON file with twinbot.Params")
 	safe := flag.Bool("safe", false, "closed-form fallbacks only: static price, no rival model")
 	logPath := flag.String("log", "", "JSONL decision/request log file")
+	chaosTimeout := flag.Float64("chaos-timeout", 0, "soak test: probability that a request gets no usable response")
+	chaosKill := flag.Duration("chaos-kill", 0, "soak test: mean time between forced SSE disconnects")
 	seed := flag.Int64("seed", time.Now().UnixNano(), "random seed for the auction Monte Carlo")
 	flag.Parse()
 	if *key == "" || *ticks <= 0 {
@@ -104,6 +106,10 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	c := live.NewClient(*server, *key)
+	if *chaosTimeout > 0 || *chaosKill > 0 {
+		c.Chaos = live.NewChaos(*chaosTimeout, *chaosKill, *seed)
+		slog.Warn("chaos injection enabled", "timeout", *chaosTimeout, "kill", *chaosKill)
+	}
 	r := live.NewRunner(c, bot, live.Options{Ticks: *ticks, DPC: *dpc, K: *k, TickMs: *tickMs, Log: logf})
 	slog.Info("starting", "agent", *name, "server", *server, "ticks", *ticks)
 	if err := r.Run(ctx); err != nil {

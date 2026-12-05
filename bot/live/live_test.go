@@ -404,3 +404,33 @@ func TestApplyLimit(t *testing.T) {
 		t.Errorf("limit 180 must be honoured, ticks=%d", r.P.PlayingTicks)
 	}
 }
+
+func TestChaosInjectsAfterTheServerAnswered(t *testing.T) {
+	var applied int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&applied, 1)
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+	c := NewClient(srv.URL, "k")
+	c.Chaos = NewChaos(1, 0, 1) // every request fails, half before and half after the server saw it
+	if err := c.SetPrice(context.Background(), 1, 5); err != nil {
+		t.Fatal("inactive chaos must not fire before the bootstrap:", err)
+	}
+	c.Chaos.Active = true
+	unknown, seen := 0, 0
+	for i := 0; i < 200; i++ {
+		before := atomic.LoadInt32(&applied)
+		err := c.SubmitContract(context.Background(), ContractRequest{SupplierID: 1, StoreID: 1, QuantityPerTick: 1, OfferedPrice: 1, DurationTicks: 1})
+		if !IsNoResponse(err) {
+			t.Fatalf("expected a no-response error, got %v", err)
+		}
+		unknown++
+		if atomic.LoadInt32(&applied) > before {
+			seen++
+		}
+	}
+	if seen < 60 || seen > 140 {
+		t.Errorf("about half of the failures must happen after the server applied the request: %d of %d", seen, unknown)
+	}
+}

@@ -145,6 +145,10 @@ func (c *Client) readStream(ctx context.Context, q *queue, first bool) (got bool
 	}
 	watchdog := time.AfterFunc(45*time.Second, cancel) // heartbeats arrive every 15 s
 	defer watchdog.Stop()
+	if d := c.Chaos.killAfter(); d > 0 {
+		kill := time.AfterFunc(d, cancel) // soak test: drop the stream now and then
+		defer kill.Stop()
+	}
 	rd := bufio.NewReaderSize(resp.Body, 1<<16)
 	var name string
 	var data []string

@@ -114,9 +114,12 @@ def main():
     print("\nFinal standings:")
     for i, e in enumerate(lb):
         print(f"  {i+1}. {e['teamName']:14s} {kinds.get(e['teamName'], '?'):9s} score {e['score']:>9d} cash {e['balance']:>9d} revenue {e['totalRevenue']:>9d} {e.get('classificationStatus') or ''}")
-    for kind, name, p in procs:
-        try: p.wait(timeout=10)
-        except subprocess.TimeoutExpired: p.terminate()
+    codes = {}
+    for i, (kind, name, p) in enumerate(procs):
+        try: codes[f"{i}-{kind}"] = p.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            p.terminate(); codes[f"{i}-{kind}"] = "timeout"
+    json.dump(codes, open(os.path.join(out, "exit_codes.json"), "w"))
     print("logs:", out)
 
 

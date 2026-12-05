@@ -43,6 +43,8 @@ type Client struct {
 	Timeout time.Duration
 	// Trace is called after every request (for the JSONL log). May be nil.
 	Trace func(method, path string, status int, took time.Duration, err error)
+	// Chaos injects faults in soak tests. May be nil.
+	Chaos *Chaos
 }
 
 // NewClient returns a client with a 1.5 s per-request timeout.
@@ -72,6 +74,20 @@ func (c *Client) do(ctx context.Context, method, path string, body, out interfac
 
 func (c *Client) once(ctx context.Context, method, path string, body, out interface{}) error {
 	start := time.Now()
+	fail, after := c.Chaos.decide()
+	if fail && !after {
+		c.trace(method, path, 0, start, errInjected)
+		return errInjected // dropped before it was sent
+	}
+	err := c.send(ctx, method, path, body, out, start)
+	if fail && after {
+		c.trace(method, path, 0, start, errInjected)
+		return errInjected // the server answered, the client never saw it
+	}
+	return err
+}
+
+func (c *Client) send(ctx context.Context, method, path string, body, out interface{}, start time.Time) error {
 	var rdr io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)

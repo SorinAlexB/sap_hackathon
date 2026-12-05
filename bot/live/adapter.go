@@ -259,6 +259,9 @@ func (r *Runner) bootstrap(ctx context.Context) error {
 		"zones": len(r.zones), "suppliers": len(r.supID), "phase": st.Phase, "params": p,
 		"teamNames": r.teams, "storeIDs": r.storeID, "supIDs": r.supID, "shelf": r.shelf, "zoneInfo": r.zones, "supInfo": sup})
 	r.Bot.OnLobby(r.worldView())
+	if r.C.Chaos != nil {
+		r.C.Chaos.Active = true // faults start once the bootstrap succeeded
+	}
 	return nil
 }
 

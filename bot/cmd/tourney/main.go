@@ -62,8 +62,14 @@ func main() {
 	params := flag.String("params", "", "candidate twinbot.Params JSON")
 	compare := flag.String("compare", "", "alternative twinbot.Params JSON: paired A/B on identical seeds")
 	out := flag.String("out", "results.csv", "CSV output")
+	printDefaults := flag.Bool("print-defaults", false, "print the default twinbot.Params as JSON and exit")
 	traceOut := flag.String("trace", "", "also write the first game's per-tick store trace to this CSV (for tools/charts.py)")
 	flag.Parse()
+	if *printDefaults {
+		b, _ := json.MarshalIndent(twinbot.DefaultParams(), "", "  ")
+		fmt.Println(string(b))
+		return
+	}
 
 	files, _ := filepath.Glob(filepath.Join(*maps, "*.json"))
 	keep := map[string]bool{}
