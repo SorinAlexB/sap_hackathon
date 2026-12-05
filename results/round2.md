@@ -68,3 +68,14 @@ pairs, 4 maps × 3 fields): better or equal in all 12 cells, significantly bette
 teams outnumber the stores left (full hard cap on the last store). A/B (24 games, 500 ticks): 0.8: famine **+46.7% mixed,
 +36.1% smart, +3.0% snipers**; competition and default unchanged; no store ever lost. Famine self-play: 48/192 seats
 without a store at ease 0, 0.5 and 0.8 (structural minimum). **Adopted 0.8.**
+
+## Task 8 — final gate
+
+- Regression (fresh seeds 7000, 12 games per cell, 9 maps): wins at 50 / 500 / 1800 ticks —
+  mixed 107 / 102 / 98, smart 108 / 105 / 104, snipers 92 / 101 / 100 (of 108 each); **0 games without a store** in
+  mixed, smart and snipers. At 500 ticks: mixed 94% (baseline 90%), smart 97% (baseline 89%).
+  Weak cells: duel vs late sniper at 50 ticks (3/12), famine vs snipers (6/12).
+- Live cross-check at 500 ticks, 8 teams incl. a late sniper: identical on all 499 ticks.
+- Soak at 500 ticks with injected timeouts and 13–15 stream drops per game: **5/5 clean**, 1st in 4, 2nd in 1.
+- Bot-only zip rebuilt (`dist/spicerush-bot.zip`, 60 KB); builds on the original base repo.
+- New document: `docs/SpiceRush_Bot_Logic_and_Math.pdf` (logic, strategy, maths and statistics).

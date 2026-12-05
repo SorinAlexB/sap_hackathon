@@ -115,6 +115,20 @@ rating-aware pricing +5.9% (+12% at 1800); contracts up to 40 ticks +3.8% vs 12;
 cover parameters have no effect in the simulator (no simulated opponent bids after our shot). **Tuning** with the
 corrected objective found nothing better than these defaults; `bot/params.best.json` = defaults.
 
+## 5b. Round 2 (improvement plan `docs/superpowers/plans/2026-12-05-spicerush-bot-improvements.md`)
+
+Full log: `results/round2.md`. In short, for the announced format (always 500 ticks):
+- Tuning at 500 ticks: defaults already optimal (tuner and A/B agree).
+- Fast ticks: decision p99 0.9 ms; newest-tick-wins batching, half-tick fallback, no blocking request in the loop.
+- Late snipers (new opponent and field): must-win now makes one last-moment shot once late bidding is seen (was 50/50
+  games without a store against snipers on the famine map, now 0/50); `Aggr` 4.
+- Contested cheap drill: `GapOverbid` 0.2 (+17%/+14% on the spread map).
+- Learning between rounds: `--memory FILE` (better or equal in 12/12 cells, never worse).
+- Store shortage: `MustWinEase` 0.8 (famine +47%/+36%, no store lost).
+- Final regression at 500 ticks, fresh seeds: mixed 102/108, smart 105/108, snipers 101/108 wins, 0 games without a store.
+- Live: 20 teams on the 60-store map, 500 ticks: 2nd of 20 (2.8% behind 1st), 0 stalls, 0 rejections; cross-check at
+  500 ticks identical on all 499 ticks.
+
 ## 6. Rules for the next person
 
 - Do not edit `bot/twin/`, `bot/agent/{auction,pricing,supply,estimator,twinbot}/` or `bot/agent/api.go` unless you are Opus; write the problem under section 7 with a failing test or a log excerpt.

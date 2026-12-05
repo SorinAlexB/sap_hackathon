@@ -38,11 +38,13 @@ Dry run against a local server (see section 6) with `python3 tools/liverun.py --
 Start:
 
 ```bash
-./bin/bot --server https://SERVER --api-key KEY --ticks N --tick-ms M --dpc X --k Y \
+./bin/bot --server https://SERVER --api-key KEY --ticks 500 --memory memory.json \
           --params bot/params.best.json --log round1.jsonl 2>&1 | tee round1.out
 ```
 
-`--params` is optional (default parameters are used without it). `--safe` switches to the closed-form
+`--params` is optional (default parameters are used without it). **Use the same `--memory memory.json` file in all
+three rounds:** round 1 creates it, rounds 2 and 3 start from what round 1 learned about the other teams' bidding and the
+demand settings (worth up to +17% in tests; ignored automatically if the map size or team count changes by more than 25%). `--safe` switches to the closed-form
 fallbacks (static price, no rival model).
 
 You should see within a few seconds: `starting`, then nothing until the auction opens. The first line of
@@ -69,6 +71,8 @@ tail -f round1.jsonl | grep -E '"kind":"(closed|bid_sent|TICKS_MISMATCH|ticks_co
 | `reconnected` | The event stream dropped and was re-established | none; if it repeats every few seconds, change network |
 | `price` | Per store and tick: price, stock, expected sales, unit cost, `dpc`, `k`, `calibrated` | `stock:0` for several ticks in a row means supply is stuck |
 | `tick` | Our score, cash and revenue each tick | revenue should start at tick 2 |
+| `plan` | Decision time (`ms`) and measured time between ticks (`gapMs`) | `ms` should stay far below `gapMs`; ticks arriving faster than we act are skipped to the newest |
+| `memory` | `applied:true` = this round starts from the last round's learning | `applied:false` means the game differs in size: normal |
 | `finished` | Final rank, score | save the logs |
 
 Useful checks on the live log:

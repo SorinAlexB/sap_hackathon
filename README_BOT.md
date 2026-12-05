@@ -36,7 +36,7 @@ Start the bot while the server is in LOBBY. `--ticks` is required: the organiser
 
 ```bash
 cd bot && go build -o ../bin/bot ./cmd/bot && cd ..
-./bin/bot --server https://SERVER --api-key YOUR_KEY --ticks 500 --log round1.jsonl 2>&1 | tee round1.out
+./bin/bot --server https://SERVER --api-key YOUR_KEY --ticks 500 --memory memory.json --log round1.jsonl 2>&1 | tee round1.out
 ```
 
 Optional: `--dpc 1.66` / `--k 3` if the organisers announce demand settings (the bot also learns them),

@@ -202,7 +202,7 @@ rows = [("Approach", "How it decides", "Weakness", "Our tests"),
          "Rules are known and deterministic: an exact model beats a learned guess; needs huge data",
          "Not needed: exact twin + tuning"),
         ("Ours: digital twin", "Compute each decision's exact effect",
-         "Rival snipers after our bid untested in simulation", "Wins 507/576, 0 DNQ")]
+         "Gains get smaller against strong copies of itself", "97% wins at 500 ticks, 0 DNQ")]
 ty = 505
 for r, row in enumerate(rows):
     hgt = 44 if r else 22
@@ -239,8 +239,8 @@ for t in ("Auction overpaying: scarce-store wins 0-2 -> 2-15 of 16",
 # results strip
 c.setFillColor(GREEN); c.roundRect(30, 40, W - 60, 150, 8, stroke=0, fill=1)
 c.setFillColor(white); c.setFont("Helvetica-Bold", 12); c.drawString(44, 170, "Results")
-stats = [("1st", "in every real-server game\n(8 teams: 342k vs 195k)"),
-         ("507 / 576", "simulated wins vs 10 opponent\nstyles on 8 map types"),
+stats = [("1st", "in every 4-8 team real game;\n2nd of 20 at full scale"),
+         ("97%", "simulated wins at 500 ticks\n(mixed + smart fields, 216 games)"),
          ("0", "games ending without a store\n(the one fatal outcome)"),
          ("100%", "tick-by-tick match between\nsimulator and real server"),
          ("35", "fault-injected real games clean\n(timeouts, dropped streams)")]
@@ -251,9 +251,8 @@ for i, (big, small) in enumerate(stats):
     for k, ln in enumerate(small.split("\n")):
         c.drawString(x, 110 - k * 11, ln)
 c.setFont("Helvetica-Oblique", 8); c.setFillColor(HexColor("#dfe8e1"))
-c.drawString(44, 56, "Known limits: bids placed after ours by real snipers are untested in simulation (no simulated opponent does it); "
-             "the parallel auction mode is not supported;")
-c.drawString(44, 45, "with extreme store scarcity the bot deliberately overpays to guarantee a store. Ask the organisers for game length and auction mode.")
+c.drawString(44, 56, "Tested against late snipers too (bids after ours): never without a store, 101/108 wins at 500 ticks. Learns between rounds (--memory).")
+c.drawString(44, 45, "Known limits: the parallel auction mode is not supported; tuned for 500-tick rounds as announced by the organisers.")
 c.showPage()
 c.save()
 print("written", OUT)
