@@ -23,11 +23,13 @@ type Params struct {
 	CostDur      int     // contract length assumed for unit cost
 	ReserveTicks float64 // working capital kept per owned store, in ticks of purchases
 	MaxFrac      float64 // never bid more than this share of forecast profit
+	ShotLeadMs   int     // fire the normal shot this much earlier than the last safe moment
 }
 
 // DefaultParams are the starting values before tuning.
 func DefaultParams() Params {
-	return Params{Aggr: 1.25, RhoPrior: 1, PriorCover: 0.05, CoverQ: 0.8, DNQMargin: 2, MCSamples: 48, CostDur: 12, ReserveTicks: 8, MaxFrac: 0.9}
+	// Aggr 4 from round-2 Task 2: +6.2% against late snipers, no effect when nobody bids late
+	return Params{Aggr: 4, RhoPrior: 1, PriorCover: 0.05, CoverQ: 0.8, DNQMargin: 2, MCSamples: 48, CostDur: 12, ReserveTicks: 8, MaxFrac: 0.9}
 }
 
 // Decider is the auction policy for one team.
@@ -319,7 +321,9 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 	// DNQ guard: rivals could take every remaining store
 	if me.Stores == 0 && len(v.Remaining)-rivalSlots < d.P.DNQMargin {
 		d.plan.mustWin = true
-		hard := float64(me.Cash) - perStoreReserve
+		// without a store the working-capital reserve protects nothing: keep at most a quarter of
+		// the cash for the first contracts and put the rest behind the store
+		hard := float64(me.Cash) - math.Min(perStoreReserve, 0.25*float64(me.Cash))
 		if len(v.Remaining) == 0 {
 			hard = float64(me.Cash) - 1
 		}
@@ -334,6 +338,16 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 			"ceiling": d.plan.ceiling, "cover": math.Round(d.plan.cover), "mustWin": d.plan.mustWin, "hardCap": d.plan.hardCap,
 			"budget": math.Round(budget), "jumps": len(d.jumps)})
 	}
+}
+
+// lateBidders reports whether any rival has raised a high bid after our shot time.
+func (d *Decider) lateBidders() bool {
+	for _, j := range d.jumps {
+		if j > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // cover is how far above the visible high bid to bid: the CoverQ quantile of the late jumps
@@ -400,7 +414,18 @@ func (d *Decider) OnAuction(v agent.AuctionView) []agent.Bid {
 		return nil
 	}
 	slack := 2 * 50 // two time slices
-	final := r.MsLeft <= v.SafeMs+slack
+	final := r.MsLeft <= v.SafeMs+slack+d.P.ShotLeadMs
+	if pl.mustWin && d.lateBidders() {
+		// Rivals bid after our shot time. Leading early is a trap (a leader cannot raise, and a
+		// sniper only has to beat a visible bid by 1), so make one shot at the last safe moment,
+		// too late to be seen, with everything we can put behind a store.
+		if !final || d.tries > 0 || pl.hardCap <= r.HighBid {
+			return nil
+		}
+		d.tries++
+		d.lastBid = r.MsLeft
+		return []agent.Bid{{RoundID: r.ID, Amount: pl.hardCap}}
+	}
 	if pl.mustWin {
 		// start early, escalate after each cooldown, go to the hard cap on the last safe shot
 		start := 3000

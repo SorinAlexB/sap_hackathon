@@ -45,6 +45,8 @@ type Row struct {
 	BestRival      int64 // best other net worth in this game
 }
 
+var sniperNames = []string{"latesniper", "tierurgency", "latesniper", "supplyhog"}
+
 var smartNames = []string{"tierurgency", "sniper", "supplyhog", "ratingbuilder"}
 
 var mixedNames = []string{"economist", "sniper", "ratingbuilder", "supplyhog", "tierurgency", "baseline", "dumper", "maniac", "cheapskate", "naive"}
@@ -101,6 +103,9 @@ func PlayFull(j Job) ([]Row, sim.Result) {
 			a, name = twinbot.New("alt", b, j.Seed*31+int64(k)), "alt"
 		case j.Field == "self":
 			a, name = twinbot.New("copy", j.A, j.Seed*31+int64(k)), "copy"
+		case j.Field == "snipers":
+			name = sniperNames[(k-1)%len(sniperNames)]
+			a, _ = zoo.ByName(name, j.Seed*17+int64(k))
 		case j.Field == "smart":
 			// strong opponents that still trade in long games (the Economist baseline cannot afford
 			// 180-tick contracts, see SONNET_HANDOFF.md)
@@ -112,7 +117,14 @@ func PlayFull(j Job) ([]Row, sim.Result) {
 		}
 		agents[t], names[t] = a, name
 	}
-	cfg := sim.Config{Map: j.Map, P: j.Params(), Seed: j.Seed, JitterMs: 40, SliceMs: 100, Trace: j.Trace}
+	lat := make([]int, n)
+	for t := range lat {
+		lat[t] = 30
+		if names[t] == "latesniper" {
+			lat[t] = 10 // its bid lands after everyone else's
+		}
+	}
+	cfg := sim.Config{Map: j.Map, P: j.Params(), Seed: j.Seed, LatencyMs: lat, JitterMs: 40, SliceMs: 50, Trace: j.Trace}
 	if j.TellDPC > 0 {
 		told := cfg.P
 		told.DPC = j.TellDPC

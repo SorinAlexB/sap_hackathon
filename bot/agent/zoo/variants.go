@@ -462,9 +462,53 @@ func (t *TierUrgency) OnAuction(v agent.AuctionView) ([]agent.Bid, []agent.Actio
 	return []agent.Bid{{RoundID: r.ID, Amount: amt}}, nil
 }
 
+// --- LateSniper: commits to its own price in the last ~100 ms, after everyone else ---
+// The server broadcasts auction state every 250 ms, so a bid this late cannot react to bids placed
+// shortly before it: the sniper bids blind at max(high bid + 1, its target), its target being a share of
+// the store's value. In tournaments it gets the lowest latency, so its bid lands after ours.
+
+type LateSniper struct {
+	*Economist
+	round   int
+	shot    bool
+	snipeMs int
+	share   float64 // target price as a share of store value
+	cashCap float64
+}
+
+func NewLateSniper(seed int64) *LateSniper {
+	rng := rand.New(rand.NewSource(seed))
+	return &LateSniper{Economist: NewEconomist(), round: -1, snipeMs: 60 + rng.Intn(100), share: jit(rng, 0.25, 0.4), cashCap: 0.9}
+}
+func (l *LateSniper) Name() string                           { return "latesniper" }
+func (l *LateSniper) OnTick(v agent.TickView) []agent.Action { return econTick(v) }
+func (l *LateSniper) OnAuction(v agent.AuctionView) ([]agent.Bid, []agent.Action) {
+	if len(v.Open) == 0 {
+		return nil, nil
+	}
+	r := v.Open[0]
+	if r.ID != l.round {
+		l.round, l.shot = r.ID, false
+	}
+	me := v.Teams[v.Me]
+	if l.shot || me.Stores >= v.P.MaxStoresPerTeam || r.Leader == v.Me || r.MsLeft > l.snipeMs {
+		return nil, nil
+	}
+	l.shot = true
+	limit := math.Min(0.6*storeValue(v.WorldView, r.Store), l.cashCap*float64(me.Cash))
+	amt := int64(math.Min(l.share*storeValue(v.WorldView, r.Store), limit*l.share/0.6))
+	if amt <= r.HighBid {
+		amt = r.HighBid + 1
+	}
+	if float64(amt) > limit {
+		return nil, nil
+	}
+	return []agent.Bid{{RoundID: r.ID, Amount: amt}}, nil
+}
+
 // Names lists every opponent ByName accepts.
 func Names() []string {
-	return []string{"naive", "baseline", "economist", "sniper", "ratingbuilder", "supplyhog", "maniac", "dumper", "cheapskate", "tierurgency"}
+	return []string{"naive", "baseline", "economist", "sniper", "ratingbuilder", "supplyhog", "maniac", "dumper", "cheapskate", "tierurgency", "latesniper"}
 }
 
 // ByName builds an opponent; seed jitters its numeric parameters.
@@ -492,6 +536,8 @@ func ByName(name string, seed int64) (agent.Agent, bool) {
 		return NewCheapskate(), true
 	case "tierurgency":
 		return NewTierUrgency(seed), true
+	case "latesniper":
+		return NewLateSniper(seed), true
 	}
 	return nil, false
 }

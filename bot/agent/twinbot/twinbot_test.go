@@ -178,3 +178,36 @@ func TestNoStoreGuard(t *testing.T) {
 		t.Errorf("no-store rounds: %d of 200", dnq)
 	}
 }
+
+// Rivals that commit their own price in the last ~100 ms (after our shot) must not leave us
+// without a store, and they must actually take stores from the field (else the test is empty).
+func TestNoStoreAgainstLateSnipers(t *testing.T) {
+	for _, mp := range []string{"famine", "default"} {
+		m, err := sim.LoadMap("../../../maps/" + mp + ".json")
+		if err != nil {
+			t.Skip("maps not generated")
+		}
+		dnq, sniperWins := 0, 0
+		for s := int64(1); s <= 50; s++ {
+			ag := []agent.Agent{New("twin", DefaultParams(), s)}
+			lat := []int{30}
+			for i := 0; i < 7; i++ {
+				ag = append(ag, zoo.NewLateSniper(s*10+int64(i)))
+				lat = append(lat, 10)
+			}
+			p := params(500)
+			p.RoundSeconds = 2
+			r := sim.Run(sim.Config{Map: m, P: p, Seed: s, LatencyMs: lat, JitterMs: 40}, ag)
+			if r.DNQ[0] {
+				dnq++
+			}
+			for i := 1; i < 8; i++ {
+				sniperWins += len(r.Stores[i])
+			}
+		}
+		t.Logf("%s: no-store %d/50, stores taken by snipers %d", mp, dnq, sniperWins)
+		if dnq != 0 || sniperWins == 0 {
+			t.Errorf("%s: no-store %d, sniper stores %d", mp, dnq, sniperWins)
+		}
+	}
+}
