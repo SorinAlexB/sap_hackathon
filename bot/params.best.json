@@ -9,7 +9,8 @@
     "CostDur": 12,
     "ReserveTicks": 8,
     "MaxFrac": 0.9,
-    "ShotLeadMs": 0
+    "ShotLeadMs": 0,
+    "MustWinEase": 0.8
   },
   "Pricing": {
     "Horizon": 400,

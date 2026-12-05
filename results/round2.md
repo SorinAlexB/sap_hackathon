@@ -61,3 +61,10 @@ smart**; 0.3: +14%; 0.5: +8%; 0.8: −1 to −4%. Other maps: no change (the rul
 starts from them if the game has the same size within 25%. Paired test (round 2 with vs without round 1's memory, 16
 pairs, 4 maps × 3 fields): better or equal in all 12 cells, significantly better in 2 (default smart +10.8%, spread smart
 +17.0%), never worse, no store lost. **Kept; recommended for rounds 2 and 3.**
+
+## Task 7 — store shortage
+
+`Auction.MustWinEase`: the must-win bid is the hard cap scaled by `1 − ease × (1 − danger)`, danger = how far storeless
+teams outnumber the stores left (full hard cap on the last store). A/B (24 games, 500 ticks): 0.8: famine **+46.7% mixed,
++36.1% smart, +3.0% snipers**; competition and default unchanged; no store ever lost. Famine self-play: 48/192 seats
+without a store at ease 0, 0.5 and 0.8 (structural minimum). **Adopted 0.8.**

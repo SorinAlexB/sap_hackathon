@@ -24,12 +24,14 @@ type Params struct {
 	ReserveTicks float64 // working capital kept per owned store, in ticks of purchases
 	MaxFrac      float64 // never bid more than this share of forecast profit
 	ShotLeadMs   int     // fire the normal shot this much earlier than the last safe moment
+	MustWinEase  float64 // 0 = must-win bids the hard cap; up to 1 = scale it down when the shortage is mild
 }
 
 // DefaultParams are the starting values before tuning.
 func DefaultParams() Params {
 	// Aggr 4 from round-2 Task 2: +6.2% against late snipers, no effect when nobody bids late
-	return Params{Aggr: 4, RhoPrior: 1, PriorCover: 0.05, CoverQ: 0.8, DNQMargin: 2, MCSamples: 48, CostDur: 12, ReserveTicks: 8, MaxFrac: 0.9}
+	// MustWinEase 0.8 from round-2 Task 7: famine +47%/+36%, no store ever lost, unchanged elsewhere
+	return Params{MustWinEase: 0.8, Aggr: 4, RhoPrior: 1, PriorCover: 0.05, CoverQ: 0.8, DNQMargin: 2, MCSamples: 48, CostDur: 12, ReserveTicks: 8, MaxFrac: 0.9}
 }
 
 // Decider is the auction policy for one team.
@@ -61,6 +63,7 @@ type roundPlan struct {
 	cover   float64
 	mustWin bool
 	hardCap int64
+	danger  float64 // 0..1: how likely we end without a store if we lose this round
 }
 
 // New returns an auction policy.
@@ -332,6 +335,18 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 			hard = float64(me.Cash)
 		}
 		d.plan.hardCap = int64(math.Min(hard, float64(guaranteed)))
+		// danger: storeless rivals (plus us) competing for the stores left, this one included
+		without := 1
+		for i, t := range v.Teams {
+			if i != v.Me && t.Stores == 0 && t.Cash >= v.P.MinBid {
+				without++
+			}
+		}
+		left := len(v.Remaining) + 1
+		d.plan.danger = math.Max(0, math.Min(1, float64(without-left)/float64(left)))
+		if len(v.Remaining) == 0 {
+			d.plan.danger = 1
+		}
 	}
 	if d.Log != nil {
 		d.Log("auction", map[string]interface{}{"round": r.ID, "store": r.Store, "profit": math.Round(profit[r.Store]),
@@ -356,6 +371,18 @@ func (d *Decider) Observed() ([]float64, float64, []int64) {
 }
 
 // lateBidders reports whether any rival has raised a high bid after our shot time.
+// mustAmount is the must-win bid: the hard cap, eased by MustWinEase when the danger is low.
+func (d *Decider) mustAmount(pl roundPlan, highBid int64) int64 {
+	a := int64(float64(pl.hardCap) * (1 - d.P.MustWinEase*(1-pl.danger)))
+	if floor := highBid + 1 + int64(pl.cover); a < floor {
+		a = floor
+	}
+	if a > pl.hardCap {
+		a = pl.hardCap
+	}
+	return a
+}
+
 func (d *Decider) lateBidders() bool {
 	for _, j := range d.jumps {
 		if j > 0 {
@@ -442,7 +469,7 @@ func (d *Decider) OnAuction(v agent.AuctionView) []agent.Bid {
 		}
 		d.tries++
 		d.lastBid = r.MsLeft
-		return []agent.Bid{{RoundID: r.ID, Amount: pl.hardCap}}
+		return []agent.Bid{{RoundID: r.ID, Amount: d.mustAmount(pl, r.HighBid)}}
 	}
 	if pl.mustWin {
 		// start early, escalate after each cooldown, go to the hard cap on the last safe shot
@@ -462,7 +489,7 @@ func (d *Decider) OnAuction(v agent.AuctionView) []agent.Bid {
 		}
 		amount := r.HighBid + 1 + int64(cover)
 		if r.MsLeft <= v.SafeMs+slack+v.P.BidCooldownMs {
-			amount = pl.hardCap
+			amount = d.mustAmount(pl, r.HighBid)
 		}
 		if amount > pl.hardCap {
 			amount = pl.hardCap
