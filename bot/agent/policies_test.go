@@ -267,3 +267,48 @@ func TestSupplyOverbidsAContestedCheapDrill(t *testing.T) {
 		}
 	}
 }
+
+// The real 20-team game: we owned a store in a crowded 6-store zone (363 people) and bought a second
+// store in that same zone. A store split over two 4-store zones of 287 and 500 people must rank higher.
+func portfolioView() agent.AuctionView {
+	p := twin.DefaultParams()
+	p.PlayingTicks = 500
+	v := agent.AuctionView{}
+	v.P = p
+	v.Suppliers = defaultSuppliers()
+	v.Zones = []agent.ZoneInfo{
+		{ID: 0, Pop: 363, Stores: []int{0, 1, 2, 3, 4, 5}},
+		{ID: 1, Pop: 263, Stores: []int{1, 6, 7, 8}},
+		{ID: 2, Pop: 287, Stores: []int{9, 10, 11, 12}},
+		{ID: 3, Pop: 500, Stores: []int{9, 13, 14, 15}},
+	}
+	zonesOf := map[int][]int{}
+	for _, z := range v.Zones {
+		for _, s := range z.Stores {
+			zonesOf[s] = append(zonesOf[s], z.ID)
+		}
+	}
+	for i := 0; i < 16; i++ {
+		v.Stores = append(v.Stores, agent.StoreInfo{ID: i, Shelf: 550, Zones: zonesOf[i], Owner: -1, Rating: 3})
+	}
+	v.Stores[0].Owner = 0
+	for i := 0; i < 20; i++ {
+		v.Teams = append(v.Teams, agent.TeamInfo{Cash: 90000})
+	}
+	v.Teams[0].Stores = 1
+	for i := 1; i < 16; i++ {
+		v.Remaining = append(v.Remaining, i)
+	}
+	return v
+}
+
+func TestPrefersSeparateUncrowdedStore(t *testing.T) {
+	v := portfolioView()
+	d := auction.New(auction.DefaultParams(), 1)
+	va := d.NewValuer(v)
+	same, apart := va.Profit(1, 0), va.Profit(9, 0)
+	t.Logf("second store value: same crowded zone %.0f, separate zones %.0f", same, apart)
+	if apart <= same {
+		t.Errorf("the separate store must be worth more: same %.0f, apart %.0f", same, apart)
+	}
+}

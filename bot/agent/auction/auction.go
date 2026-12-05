@@ -25,6 +25,9 @@ type Params struct {
 	MaxFrac      float64 // never bid more than this share of forecast profit
 	ShotLeadMs   int     // fire the normal shot this much earlier than the last safe moment
 	MustWinEase  float64 // 0 = must-win bids the hard cap; up to 1 = scale it down when the shortage is mild
+
+	OverlapPenalty float64 // portfolio: discount a second store by this share of its value times its zone overlap with ours
+	CrowdQ         float64 // >1: assume more of the unsold neighbours will be owned (crowded zones valued lower); 0 = 1
 }
 
 // DefaultParams are the starting values before tuning.
@@ -116,6 +119,7 @@ type Valuer struct {
 	v       agent.AuctionView
 	c       float64
 	qOwn    float64
+	overlap float64
 	pending map[int]bool
 	ticks   float64
 }
@@ -137,13 +141,17 @@ func (d *Decider) NewValuer(v agent.AuctionView) *Valuer {
 	}
 	q := 1.0
 	if len(pending) > 0 {
-		q = math.Min(1, float64(slots)/float64(len(pending)))
+		cq := d.P.CrowdQ
+		if cq <= 0 {
+			cq = 1
+		}
+		q = math.Min(1, cq*float64(slots)/float64(len(pending)))
 	}
 	ticks := float64(v.P.PlayingTicks - 2)
 	if ticks < 0 {
 		ticks = 0
 	}
-	return &Valuer{v: v, c: d.unitCost(v.WorldView), qOwn: q, pending: pending, ticks: ticks}
+	return &Valuer{v: v, c: d.unitCost(v.WorldView), qOwn: q, pending: pending, ticks: ticks, overlap: d.P.OverlapPenalty}
 }
 
 // Profit is the forecast game profit of adding store s to the stores team already owns.
@@ -167,7 +175,29 @@ func (va *Valuer) Profit(s int, team int) float64 {
 		p, _ := perTick(va.v.WorldView, o, mine, va.pending, va.qOwn, va.c)
 		with += p
 	}
-	return (with - base) * va.ticks
+	value := (with - base) * va.ticks
+	if va.overlap > 0 && len(owned) > 0 {
+		// two stores in one zone are one correlated bet: discount by the share of the new store's
+		// population that lies in zones we already serve
+		ours := map[int]bool{}
+		for _, o := range owned {
+			for _, z := range va.v.Stores[o].Zones {
+				ours[z] = true
+			}
+		}
+		tot, shared := 0.0, 0.0
+		for _, z := range va.v.Stores[s].Zones {
+			tot += float64(va.v.Zones[z].Pop)
+			if ours[z] {
+				shared += float64(va.v.Zones[z].Pop)
+			}
+		}
+		if tot > 0 {
+			alone, _ := perTick(va.v.WorldView, s, map[int]bool{s: true}, va.pending, va.qOwn, va.c)
+			value -= va.overlap * alone * va.ticks * shared / tot
+		}
+	}
+	return value
 }
 
 // Sales is the expected units per tick of store s (for the cash reserve).

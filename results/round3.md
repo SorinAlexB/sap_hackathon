@@ -9,3 +9,16 @@
 - Power analysis (64 paired games, competition map, 500 ticks, DurCap 50 vs 40): SD of paired relative difference
   **2.85%** → games per cell for 80% power at α = 0.05: **1% effect 64, 2% effect 16, 5% effect 3**.
   Rule for this round: at least 16 paired games per cell; 64 when the expected effect is about 1%.
+
+## Task 3 — portfolio store selection
+
+- The plan's premise was tested first and **was wrong**: today's valuer already ranks a separate uncrowded store far
+  above a second store in our crowded zone (1.24M vs 0.80M; `TestPrefersSeparateUncrowdedStore` passes as is).
+- The real 20-team loss came from the auction: (1) round 1, store 56 (our top valuation, 1.62M): we bid 54,682 with a
+  ceiling of 78,720 and lost to a later bid of 57,417 (no late-jump data yet, cover = 5% of the ceiling); (2) after
+  paying 61,406 for store 13, the budget left for a second store was ~2k, so the winner's second store (27,560) was out
+  of reach and we bought a cheap store in our own zone. The round-1 margin is addressed by `--memory` (round 2+ starts
+  with the observed jumps); budget planning is Task 4.
+- Implemented `CrowdQ` and `OverlapPenalty` anyway and gated them (16 games × 12 cells, 500 ticks): CrowdQ 1.2 reject
+  (2 cells significantly worse), CrowdQ 1.5 reject, OverlapPenalty 0.25 / 0.5 reject; all raise the tail loss (CVaR).
+  **Both stay off (defaults 0 / 1).**

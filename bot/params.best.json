@@ -10,7 +10,9 @@
     "ReserveTicks": 8,
     "MaxFrac": 0.9,
     "ShotLeadMs": 0,
-    "MustWinEase": 0.8
+    "MustWinEase": 0.8,
+    "OverlapPenalty": 0,
+    "CrowdQ": 0
   },
   "Pricing": {
     "Horizon": 400,
