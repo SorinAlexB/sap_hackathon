@@ -51,6 +51,8 @@ def main():
     ap.add_argument("--tick-ms", type=int, default=2000)
     ap.add_argument("--round-seconds", type=int, default=2)
     ap.add_argument("--balance", type=int, default=100000)
+    ap.add_argument("--teams", type=int, default=0, help="number of teams (default: one per bot); above 8, teams 'R2 Team NN' are created")
+    ap.add_argument("--map", default="", help="map name from maps/ (uploaded once per run); default: the server's Default map")
     ap.add_argument("--true-dpc", type=float, default=0, help="server demandPerCustomer (0 = server default 1.5); bots are not told")
     ap.add_argument("--extra", default="", help="extra flags for the twin bot, e.g. '--safe'")
     ap.add_argument("--out", default="")
@@ -71,11 +73,45 @@ def main():
     teams = call(base, "GET", "/admin/teams", admin=adm)[1]
     by_key = {t["name"]: t["id"] for t in teams}
     names = ["Team Alpha", "Team Beta", "Team Gamma", "Team Delta", "Team Epsilon", "Team Zeta", "Team Eta", "Team Theta"]
-    seats = list(zip(bots, KEYS, names))
-    ids = [by_key[n] for _, _, n in seats]
+    n = a.teams or len(bots)
+    pad = ["economist", "sniper", "tierurgency", "supplyhog", "latesniper", "maniac"]
+    bots = bots + [pad[i % len(pad)] for i in range(n - len(bots))]
+    keys = KEYS
+    if n > len(KEYS):
+        # create (or re-key) teams 'R2 Team NN': keys are only returned at creation or reset
+        names = [f"R2 Team {i+1:02d}" for i in range(n)]
+        existing = {t["name"]: t["id"] for t in teams}
+        new = [x for x in names if x not in existing]
+        creds = {}
+        if new:
+            st, made = call(base, "POST", "/admin/teams/named-bulk", admin=adm, body={"names": new})
+            assert st == 201, (st, made)
+            creds.update({c["name"]: c["apiKey"] for c in made})
+        for x in names:
+            if x not in creds:
+                st, c = call(base, "POST", f"/admin/teams/{existing[x]}/reset-key", admin=adm)
+                assert st == 200, (st, c)
+                creds[x] = c["apiKey"]
+        keys = [creds[x] for x in names]
+        teams = call(base, "GET", "/admin/teams", admin=adm)[1]
+        by_key = {t["name"]: t["id"] for t in teams}
+        json.dump(dict(zip(names, keys)), open(os.path.join(out, "keys.json"), "w"), indent=1)
+    seats = list(zip(bots, keys, names))[:n]
+    ids = [by_key[x] for _, _, x in seats]
+    map_id = None
+    if a.map:
+        zp = os.path.join(ROOT, "maps", a.map + ".zip")
+        r = subprocess.run(["curl", "-s", "-X", "POST", base + "/admin/map/upload", "-H", "X-Admin-Secret: " + adm,
+                            "-F", "file=@" + zp], capture_output=True, text=True)
+        up = json.loads(r.stdout)
+        if "mapId" in up:
+            map_id = up["mapId"]
+        else:  # already uploaded in an earlier run: reuse it
+            maps = call(base, "GET", "/admin/maps", admin=adm)[1]
+            map_id = next(m.get("id") or m.get("mapId") for m in maps if m.get("name") == a.map)
     st, g = call(base, "POST", "/admin/game/init", admin=adm, body={
         "name": f"liverun-{int(time.time())}", "tickIntervalMs": a.tick_ms, "playingTicks": a.ticks,
-        "auctionRoundDurationSeconds": a.round_seconds, "startingBalance": a.balance, "participatingTeamIds": ids, "mapId": None,
+        "auctionRoundDurationSeconds": a.round_seconds, "startingBalance": a.balance, "participatingTeamIds": ids, "mapId": map_id,
         **({"demandPerCustomer": a.true_dpc} if a.true_dpc else {})})
     assert st == 200, (st, g)
     gid = g["gameId"]
@@ -94,7 +130,7 @@ def main():
     # wait until every bot is identified and connected
     for _ in range(100):
         lobby = call(base, "GET", "/admin/lobby", admin=adm)[1]["teams"]
-        ready = [t for t in lobby if t["name"] in [s[2] for s in seats] and t["active"] and t["connected"]]
+        ready = [t for t in lobby if t["name"] in [x[2] for x in seats] and t["active"] and t["connected"]]
         if len(ready) == len(seats): break
         time.sleep(0.2)
     else:

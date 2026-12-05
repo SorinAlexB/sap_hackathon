@@ -19,12 +19,14 @@ type Params struct {
 	Overbid     float64 // 0..1: how far to bid above list towards the clearing drill's price when contested
 	CancelEarly bool    // cancel one tick before expiry (refund counts one tick more than deliveries left)
 	MinCap      int     // sign nothing when the server's contract cap is below this (2-tick contracts cost 2x per unit)
+	GapOverbid  float64 // on a contested drill at least 20% cheaper than the next one, offer this share of the gap
 }
 
 // DefaultParams are the starting values before tuning.
 func DefaultParams() Params {
 	// DurCap 40 and Overbid 0 from the paired A/B experiments in results/experiments.md (E5, E6b)
-	return Params{BufferTicks: 1, DurCap: 40, MinDur: 3, ReserveFrac: 0.1, Overbid: 0, CancelEarly: true, MinCap: 2}
+	return Params{BufferTicks: 1, DurCap: 40, MinDur: 3, ReserveFrac: 0.1, Overbid: 0, CancelEarly: true, MinCap: 2,
+		GapOverbid: 0.2} // round-2 Task 5: +17%/+14% on the spread map, inactive without a 20% drill price gap
 }
 
 // Policy keeps per-drill experience between ticks.
@@ -264,6 +266,25 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 			contested := v.Tick == 0 || free[i] < want || s.bump[i] > 0
 			if contested && pm > v.Suppliers[i].Price {
 				o += int64(math.Floor(s.P.Overbid*float64(pm-v.Suppliers[i].Price) + 0.5))
+			}
+			if contested && s.P.GapOverbid > 0 {
+				// the next-cheapest drill that could take the order: worth paying part of the gap
+				// to keep the cheap one, never as much as switching would cost
+				next := int64(math.MaxInt64)
+				for j, d := range v.Suppliers {
+					if j != i && d.Price >= v.Suppliers[i].Price && d.Cap-d.Used >= want && d.Price < next {
+						next = d.Price
+					}
+				}
+				if next != math.MaxInt64 && float64(next) >= 1.2*float64(v.Suppliers[i].Price) {
+					g := v.Suppliers[i].Price + int64(s.P.GapOverbid*float64(next-v.Suppliers[i].Price))
+					if g > next-1 {
+						g = next - 1
+					}
+					if g > o {
+						o = g
+					}
+				}
 			}
 			return o
 		}

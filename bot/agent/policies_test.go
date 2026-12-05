@@ -240,3 +240,30 @@ func TestSupplyNeverCancelsBeforeTheFirstDelivery(t *testing.T) {
 		}
 	}
 }
+
+// A contested cheap drill far below the next one is worth part of the gap; never the whole gap.
+func TestSupplyOverbidsAContestedCheapDrill(t *testing.T) {
+	p := supply.DefaultParams()
+	p.GapOverbid = 0.5
+	sp := supply.New(p)
+	v := oneZone(1, 100, 500, 5)
+	v.Suppliers = []agent.SupplierInfo{{ID: 0, Price: 6, Cap: 100, Used: 90}, {ID: 1, Price: 30, Cap: 1000}}
+	v.Mine = []agent.OwnStore{{ID: 0, Stock: 0}}
+	plan := sp.Plan(v, map[int]float64{0: 74})
+	var offer int64
+	for _, a := range plan.Actions {
+		if a.Kind == agent.Submit && a.Supplier == 0 {
+			offer = a.Price
+		}
+	}
+	if offer < 7 || offer > 18 {
+		t.Errorf("offer on the contested 6-drill: %d, want 7..18 (6 + 0.5 x 24)", offer)
+	}
+	// with the rule off the offer stays at list
+	sp = supply.New(supply.DefaultParams())
+	for _, a := range sp.Plan(v, map[int]float64{0: 74}).Actions {
+		if a.Kind == agent.Submit && a.Supplier == 0 && a.Price != 6 && supply.DefaultParams().GapOverbid == 0 {
+			t.Errorf("default must keep list price, got %d", a.Price)
+		}
+	}
+}

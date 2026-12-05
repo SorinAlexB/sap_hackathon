@@ -62,6 +62,7 @@ func main() {
 	params := flag.String("params", "", "candidate twinbot.Params JSON")
 	compare := flag.String("compare", "", "alternative twinbot.Params JSON: paired A/B on identical seeds")
 	out := flag.String("out", "results.csv", "CSV output")
+	memoryAB := flag.Bool("memory-ab", false, "paired test of learning between rounds: round 2 with vs without round 1's memory")
 	printDefaults := flag.Bool("print-defaults", false, "print the default twinbot.Params as JSON and exit")
 	traceOut := flag.String("trace", "", "also write the first game's per-tick store trace to this CSV (for tools/charts.py)")
 	flag.Parse()
@@ -125,6 +126,10 @@ func main() {
 			tw.Flush()
 			tf.Close()
 		}
+	}
+	if *memoryAB {
+		runMemoryAB(jobs)
+		return
 	}
 	type result struct {
 		job  arena.Job
@@ -231,4 +236,58 @@ func max64(a, b int64) int64 {
 		return a
 	}
 	return b
+}
+
+// runMemoryAB plays each job as round 1, then round 2 (new seed, same map and field) once with the
+// candidate's round-1 memory and once without, and reports the paired gain.
+func runMemoryAB(jobs []arena.Job) {
+	type pair struct {
+		key       string
+		with, wo  int64
+		dnqW, dnq bool
+	}
+	out := make([]pair, len(jobs))
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, runtime.NumCPU())
+	for i, j := range jobs {
+		wg.Add(1)
+		go func(i int, j arena.Job) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			var m twinbot.Memory
+			r1 := j
+			r1.Out = &m
+			arena.Play(r1)
+			r2 := j
+			r2.Seed = j.Seed + 1000
+			without, _ := arena.Candidate(arena.Play(r2), "cand")
+			r2.Memory = &m
+			with, _ := arena.Candidate(arena.Play(r2), "cand")
+			out[i] = pair{fmt.Sprintf("%-12s %-7s T=%d", j.Map.Name, j.Field, j.Ticks), with.NetWorth, without.NetWorth, with.DNQ, without.DNQ}
+		}(i, j)
+	}
+	wg.Wait()
+	by := map[string][]float64{}
+	dnq := map[string][2]int{}
+	var keys []string
+	for _, p := range out {
+		if _, ok := by[p.key]; !ok {
+			keys = append(keys, p.key)
+		}
+		by[p.key] = append(by[p.key], float64(p.with-p.wo)/float64(max64(1, p.wo)))
+		d := dnq[p.key]
+		if p.dnqW {
+			d[0]++
+		}
+		if p.dnq {
+			d[1]++
+		}
+		dnq[p.key] = d
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		m, lo, hi := arena.Bootstrap(by[k], 4000, 1)
+		fmt.Printf("%s  memory vs none: %+.1f%% [%+.1f%%, %+.1f%%]  no-store with/without %d/%d\n", k, 100*m, 100*lo, 100*hi, dnq[k][0], dnq[k][1])
+	}
 }

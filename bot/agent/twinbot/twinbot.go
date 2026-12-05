@@ -42,6 +42,10 @@ type Bot struct {
 	cancels  map[int]bool  // contracts we asked to cancel after the previous view
 	priced   map[int]bool
 
+	memory      *Memory // from an earlier round, applied in OnLobby if the game is similar
+	lobbyStores int
+	lobbyTeams  int
+
 	// Log receives one line per decision when set (live bot writes JSONL).
 	Log func(kind string, fields map[string]interface{})
 }
@@ -61,7 +65,18 @@ func New(name string, p Params, seed int64) *Bot {
 func (b *Bot) Name() string { return b.name }
 
 func (b *Bot) OnLobby(v agent.WorldView) {
-	b.cal = estimator.NewCalibrator(v.P.DPC, v.P.K)
+	b.lobbyStores, b.lobbyTeams = len(v.Stores), len(v.Teams)
+	dpc, k := v.P.DPC, v.P.K
+	if m := b.memory; m != nil && m.Similar(len(v.Stores), len(v.Teams)) {
+		b.auc.Seed(m.Jumps, m.Rho)
+		if m.DPC > 0 && m.K > 0 {
+			dpc, k = m.DPC, m.K // calibration starts from what the last round measured
+		}
+		b.log("memory", map[string]interface{}{"applied": true, "jumps": len(m.Jumps), "rho": m.Rho, "dpc": m.DPC, "k": m.K})
+	} else if m != nil {
+		b.log("memory", map[string]interface{}{"applied": false, "stores": m.MapStores, "teams": m.Teams})
+	}
+	b.cal = estimator.NewCalibrator(dpc, k)
 }
 
 func (b *Bot) log(kind string, f map[string]interface{}) {

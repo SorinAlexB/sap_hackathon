@@ -48,6 +48,7 @@ type Decider struct {
 	// late-jump model: how much the high bid rises after the moment we would shoot
 	hbShot map[int]int64 // round id -> high bid at our shot time (or our own bid, if higher)
 	jumps  []float64
+	paid   []int64 // winning prices of closed rounds
 
 	// Log receives one row per round decision when set.
 	Log func(kind string, fields map[string]interface{})
@@ -340,6 +341,20 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 	}
 }
 
+// Seed starts the policy from an earlier round's observations: late jumps and the clearing-price
+// ratio. A seeded policy uses learned cover from the first round instead of the prior.
+func (d *Decider) Seed(jumps []float64, rho float64) {
+	d.jumps = append([]float64(nil), jumps...)
+	if rho > 0 {
+		d.rho = rho
+	}
+}
+
+// Observed returns what this policy learned: late jumps, clearing-price ratio and prices paid.
+func (d *Decider) Observed() ([]float64, float64, []int64) {
+	return append([]float64(nil), d.jumps...), d.rho, append([]int64(nil), d.paid...)
+}
+
 // lateBidders reports whether any rival has raised a high bid after our shot time.
 func (d *Decider) lateBidders() bool {
 	for _, j := range d.jumps {
@@ -365,6 +380,9 @@ func (d *Decider) cover(ceiling float64) float64 {
 func (d *Decider) learn(v agent.AuctionView) {
 	for ; d.seen < len(v.Closed); d.seen++ {
 		c := v.Closed[d.seen]
+		if c.Winner >= 0 {
+			d.paid = append(d.paid, c.Price)
+		}
 		ref, ok := d.refAt[c.Store]
 		if ok && ref > 0 && c.Winner >= 0 {
 			ratio := math.Max(0.01, math.Min(3, float64(c.Price)/ref))

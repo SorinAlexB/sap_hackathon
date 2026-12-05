@@ -41,3 +41,23 @@ final 64-game round; the best alternative is −0.8%. **Defaults kept.**
 - Defence parameters (A/B on snipers/mixed/smart, 4 maps): `Aggr` 4 +6.2% vs snipers, exactly 0 elsewhere → **adopted**.
   `ShotLeadMs` 800: +5.7% snipers, +3.3% mixed, but bigzone smart −5.6% → rejected. `CoverQ` ≈ 0, `PriorCover` slightly
   negative → rejected.
+
+## Task 4 — live, 20 teams, 60-store competition map, 500 ticks × 500 ms
+
+Twin **2nd with 4,340,684**, 2.8% behind a `sniper` opponent (4,464,473), ahead of 18 others; stores bought for 61,406 and
+10,153 (1.6% of final worth). 500 plans, decision p99 1.45 ms, 0 stalls, 0 rejected requests. The gap is revenue
+(9.12M vs 8.67M), i.e. store/zone quality in that seed; in simulation the bot wins 14/16 such games. One game, so noise is
+large; kept as a watch item. `tools/liverun.py` gained `--teams N` (creates or re-keys `R2 Team NN`) and `--map NAME`.
+
+## Task 5 — contested cheap drill
+
+`Supply.GapOverbid`: on a contested drill at least 20% cheaper than the next drill with room, offer that share of the
+price gap (never the whole gap). A/B (16 games, 500 ticks): 0.15: spread +16%/+11%; **0.2: spread +17.2% mixed, +14.4%
+smart**; 0.3: +14%; 0.5: +8%; 0.8: −1 to −4%. Other maps: no change (the rule needs a 20% gap). **Adopted 0.2.**
+
+## Task 6 — learning between rounds
+
+`--memory FILE`: round N saves late-bid jumps, the clearing-price ratio, calibrated demand and prices paid; round N+1
+starts from them if the game has the same size within 25%. Paired test (round 2 with vs without round 1's memory, 16
+pairs, 4 maps × 3 fields): better or equal in all 12 cells, significantly better in 2 (default smart +10.8%, spread smart
++17.0%), never worse, no store lost. **Kept; recommended for rounds 2 and 3.**

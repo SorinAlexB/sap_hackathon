@@ -38,6 +38,7 @@ func main() {
 	paramsFile := flag.String("params", "", "JSON file with twinbot.Params")
 	safe := flag.Bool("safe", false, "closed-form fallbacks only: static price, no rival model")
 	logPath := flag.String("log", "", "JSONL decision/request log file")
+	memPath := flag.String("memory", "", "file with what earlier rounds learned: read at start, rewritten when the game ends")
 	chaosTimeout := flag.Float64("chaos-timeout", 0, "soak test: probability that a request gets no usable response")
 	chaosKill := flag.Duration("chaos-kill", 0, "soak test: mean time between forced SSE disconnects")
 	seed := flag.Int64("seed", time.Now().UnixNano(), "random seed for the auction Monte Carlo")
@@ -93,6 +94,21 @@ func main() {
 		p.Safe = p.Safe || *safe
 		tb := twinbot.New("twin", p, *seed)
 		tb.Log = logf
+		if *memPath != "" {
+			if m, ok := twinbot.LoadMemory(*memPath); ok {
+				tb.SetMemory(m)
+				slog.Info("memory loaded", "file", *memPath, "jumps", len(m.Jumps), "rho", m.Rho)
+			} else {
+				slog.Info("no usable memory yet", "file", *memPath)
+			}
+			defer func() {
+				if err := tb.Memory().Save(*memPath); err != nil {
+					slog.Error("cannot save memory", "err", err)
+				} else {
+					slog.Info("memory saved", "file", *memPath)
+				}
+			}()
+		}
 		bot = tb
 	default:
 		z, ok := zoo.ByName(*name, *seed)

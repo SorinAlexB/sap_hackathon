@@ -25,7 +25,8 @@
     "ReserveFrac": 0.1,
     "Overbid": 0,
     "CancelEarly": true,
-    "MinCap": 2
+    "MinCap": 2,
+    "GapOverbid": 0.2
   },
   "Calibrate": true,
   "Safe": false

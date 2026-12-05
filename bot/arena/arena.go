@@ -26,6 +26,8 @@ type Job struct {
 	B       *twinbot.Params // self field: seat-1 variant; nil = A with Safe set
 	Teams   int             // 0 = map's team count
 	Trace   bool            // record per-tick store state (PlayFull)
+	Memory  *twinbot.Memory // given to the candidate before the game
+	Out     *twinbot.Memory // receives the candidate's memory after the game
 }
 
 // Row is one agent's result in one game.
@@ -85,6 +87,7 @@ func PlayFull(j Job) ([]Row, sim.Result) {
 	rng := rand.New(rand.NewSource(j.Seed*7919 + 13))
 	seat := rng.Perm(n) // seat[k] = team index of the k-th player in field order
 	agents := make([]agent.Agent, n)
+	var cand *twinbot.Bot
 	names := make([]string, n)
 	for k := 0; k < n; k++ {
 		t := seat[k]
@@ -92,7 +95,12 @@ func PlayFull(j Job) ([]Row, sim.Result) {
 		name := ""
 		switch {
 		case k == 0:
-			a, name = twinbot.New("cand", j.A, j.Seed*31+int64(k)), "cand"
+			cb := twinbot.New("cand", j.A, j.Seed*31+int64(k))
+			if j.Memory != nil {
+				cb.SetMemory(*j.Memory)
+			}
+			cand = cb
+			a, name = cb, "cand"
 		case j.Field == "self" && k == 1:
 			b := j.A
 			if j.B != nil {
@@ -131,6 +139,9 @@ func PlayFull(j Job) ([]Row, sim.Result) {
 		cfg.ViewP = &told
 	}
 	res := sim.Run(cfg, agents)
+	if j.Out != nil && cand != nil {
+		*j.Out = cand.Memory()
+	}
 	rows := make([]Row, n)
 	for t := 0; t < n; t++ {
 		rank, best := 1, int64(math.MinInt64)
