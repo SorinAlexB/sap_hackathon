@@ -508,3 +508,22 @@ func TestAuctionStartAssumesStartingBalance(t *testing.T) {
 		t.Errorf("view cash %d", v.Teams[v.Me].Cash)
 	}
 }
+
+// Ticks can arrive in a burst (a server catching up after a pause). The plan for the next tick
+// must see the orders of the previous one even while they are still in flight.
+func TestBurstOfTicksDoesNotOrderTwice(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(200 * time.Millisecond) // the order is still in flight when the next tick is planned
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+	r := testRunner()
+	r.C = NewClient(srv.URL, "k")
+	r.Exec = NewExecutor(r.C)
+	r.ctx, r.msgs = context.Background(), make(chan func(), 16)
+	r.runActions(12, []agent.Action{{Kind: agent.Submit, Store: 1, Supplier: 0, Qty: 310, Dur: 3, Price: 19}})
+	got := r.contractList(13)
+	if len(got) != 1 || got[0].ID != -1 || got[0].Qty != 310 || got[0].Store != 1 {
+		t.Fatalf("the in-flight order must be visible to the next plan: %+v", got)
+	}
+}

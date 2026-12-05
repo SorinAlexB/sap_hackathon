@@ -3,8 +3,11 @@ package live
 import (
 	"context"
 	"fmt"
+	"os"
+	"runtime/pprof"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"spicerush/agent"
@@ -73,7 +76,7 @@ type Runner struct {
 	playStarted, watcher, finished   bool
 	lastSlice, lastLB                time.Time
 	lbInFlight                       bool
-	mu                               sync.Mutex
+	beat                             atomic.Int64 // unix ms of the main loop's last iteration
 }
 
 // NewRunner wires a runner. Requests feed the clock's RTT estimate and the log.
@@ -118,9 +121,11 @@ func (r *Runner) Run(ctx context.Context) error {
 		return err
 	}
 	go r.bidLoop(ctx)
+	go r.watchdog(ctx)
 	tk := time.NewTicker(25 * time.Millisecond)
 	defer tk.Stop()
 	for !r.finished {
+		r.beat.Store(time.Now().UnixMilli())
 		select {
 		case <-ctx.Done():
 			return nil
@@ -136,6 +141,29 @@ func (r *Runner) Run(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// watchdog dumps every goroutine's stack once if the main loop stops turning for 10 s, so a
+// freeze can be diagnosed from the bot's stderr.
+func (r *Runner) watchdog(ctx context.Context) {
+	r.beat.Store(time.Now().UnixMilli())
+	dumped := false
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(2 * time.Second):
+		}
+		quiet := time.Now().UnixMilli() - r.beat.Load()
+		if quiet > 10000 && !dumped {
+			dumped = true
+			r.logf("STALL", map[string]interface{}{"quietMs": quiet})
+			fmt.Fprintf(os.Stderr, "STALL: main loop quiet for %d ms; goroutines:\n", quiet)
+			pprof.Lookup("goroutine").WriteTo(os.Stderr, 2)
+		} else if quiet < 10000 {
+			dumped = false
+		}
+	}
 }
 
 func (r *Runner) bootstrap(ctx context.Context) error {
@@ -813,6 +841,7 @@ func (r *Runner) runActions(tick int, acts []agent.Action) {
 	if len(reqs) == 0 {
 		return
 	}
+	r.Exec.Register(tick, reqs) // synchronously: the next plan must see these orders
 	go func() {
 		res := r.Exec.Do(r.ctx, tick, reqs)
 		r.post(func() {

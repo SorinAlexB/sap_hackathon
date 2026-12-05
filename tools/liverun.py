@@ -102,7 +102,8 @@ def main():
     t0 = time.time()
     assert call(base, "POST", f"/admin/game/{gid}/start-auction", admin=adm)[0] == 200
     last = None
-    while time.time() - t0 < 120 + a.ticks * a.tick_ms / 1000 * 2:
+    # generous: a paused server (laptop sleep, GC) must not look like a bot failure
+    while time.time() - t0 < 900 + a.ticks * a.tick_ms / 1000 * 2:
         s = call(base, "GET", f"/admin/game/{gid}/status", admin=adm)[1]
         phase = s.get("phase") or s.get("status")
         if phase != last: print(f"[{time.time()-t0:5.1f}s] {phase}", flush=True); last = phase

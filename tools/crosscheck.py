@@ -7,7 +7,7 @@ Plays real games on the local server with Go bots only (rival actions must be lo
 game's logs through bot/cmd/replay. Pass = every tick: team cash, store ratings, stock and final scores
 identical. Prints the first differing tick and field otherwise and exits 1.
 """
-import argparse, os, subprocess, sys, tempfile
+import argparse, shutil, os, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -27,7 +27,9 @@ def main():
     ok = True
     for g in range(a.games):
         out = os.path.join(base, f"game{g}")
-        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "liverun.py"), "--server", a.server, "--bots", a.bots,
+        # keep the Mac awake: an idle sleep freezes the server and every bot (a false failure)
+        awake = ["caffeinate", "-i"] if shutil.which("caffeinate") else []
+        r = subprocess.run(awake + [sys.executable, os.path.join(ROOT, "tools", "liverun.py"), "--server", a.server, "--bots", a.bots,
                             "--ticks", str(a.ticks), "--tick-ms", str(a.tick_ms), "--round-seconds", str(a.round_seconds), "--out", out],
                            capture_output=True, text=True)
         if r.returncode:

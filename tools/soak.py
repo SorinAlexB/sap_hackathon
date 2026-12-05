@@ -8,7 +8,7 @@ SSE stream dropped every ~20 s) against three opponents. Pass = in every game th
 the game, owns at least one store and never ordered the same contract twice. Prints one line per game and
 a verdict; exit code 1 on any failure.
 """
-import argparse, collections, json, os, subprocess, sys, tempfile
+import argparse, shutil, collections, json, os, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -48,7 +48,9 @@ def main():
     bad = 0
     for g in range(a.games):
         out = os.path.join(base, f"game{g}")
-        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "liverun.py"), "--server", a.server, "--bots", a.bots,
+        # keep the Mac awake: an idle sleep freezes the server and every bot (a false failure)
+        awake = ["caffeinate", "-i"] if shutil.which("caffeinate") else []
+        r = subprocess.run(awake + [sys.executable, os.path.join(ROOT, "tools", "liverun.py"), "--server", a.server, "--bots", a.bots,
                             "--ticks", str(a.ticks), "--tick-ms", str(a.tick_ms), "--round-seconds", str(a.round_seconds),
                             "--extra", f"--chaos-timeout {a.chaos_timeout} --chaos-kill {a.chaos_kill}", "--out", out],
                            capture_output=True, text=True)

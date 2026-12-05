@@ -15,6 +15,8 @@ type Req struct {
 	Qty, Dur   int
 	Price      int64 // selling price (SetPrice) or offered price (Submit)
 	ContractID int64
+
+	registered bool // already recorded as pending by Register
 }
 
 // Result is the outcome of one Req.
@@ -49,6 +51,21 @@ type Executor struct {
 
 // NewExecutor returns an executor.
 func NewExecutor(c *Client) *Executor { return &Executor{C: c, gone: map[int64]bool{}} }
+
+// Register records the submits in reqs as pending right away, before they are sent. Call it on
+// the goroutine that plans: if ticks arrive in a burst (a server catching up after a pause), the
+// next plan must already see these orders, or it would place them a second time.
+func (e *Executor) Register(tick int, reqs []Req) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for i := range reqs {
+		r := &reqs[i]
+		if r.Kind == agent.Submit && !r.registered {
+			e.pend = append(e.pend, pendingSubmit{r.StoreID, r.SupplierID, r.Qty, r.Dur, r.Price, tick})
+			r.registered = true
+		}
+	}
+}
 
 // Do sends cancels first (their refund funds the new orders), then everything else in parallel.
 func (e *Executor) Do(ctx context.Context, tick int, reqs []Req) []Result {
@@ -88,10 +105,10 @@ func (e *Executor) one(ctx context.Context, tick int, r Req) Result {
 	case agent.Cancel:
 		err = e.C.CancelContract(ctx, r.ContractID)
 	case agent.Submit:
-		e.mu.Lock()
-		e.pend = append(e.pend, pendingSubmit{r.StoreID, r.SupplierID, r.Qty, r.Dur, r.Price, tick})
-		idx := len(e.pend) - 1
-		e.mu.Unlock()
+		if !r.registered {
+			e.Register(tick, []Req{r})
+		}
+		idx := 0
 		err = e.C.SubmitContract(ctx, ContractRequest{SupplierID: r.SupplierID, StoreID: r.StoreID,
 			QuantityPerTick: r.Qty, OfferedPrice: r.Price, DurationTicks: r.Dur})
 		if err != nil && !IsNoResponse(err) {
