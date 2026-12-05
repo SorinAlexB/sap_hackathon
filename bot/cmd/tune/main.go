@@ -25,6 +25,7 @@ import (
 
 	"spicerush/agent/twinbot"
 	"spicerush/arena"
+	"spicerush/eval"
 	"spicerush/sim"
 )
 
@@ -69,6 +70,10 @@ func main() {
 	rounds := flag.Int("rounds", 3, "halving rounds")
 	seed := flag.Int64("seed", 1, "random seed")
 	out := flag.String("out", "params.best.json", "best parameters")
+	opt := flag.String("opt", "cmaes", "optimiser: cmaes (separable CMA-ES, common random numbers, racing) or halving")
+	gens := flag.Int("generations", 25, "cmaes: generations")
+	lambda := flag.Int("lambda", 12, "cmaes: candidates per generation")
+	fieldList := flag.String("fields", "mixed,smart", "opponent fields used for evaluation")
 	flag.Parse()
 
 	var maplist []sim.MapSpec
@@ -85,7 +90,7 @@ func main() {
 		for _, ts := range strings.Split(*ticks, ",") {
 			var t int
 			fmt.Sscan(ts, &t)
-			for _, f := range []string{"mixed", "smart"} {
+			for _, f := range strings.Split(*fieldList, ",") {
 				for _, d := range []float64{1.5, 1.66} {
 					combos = append(combos, combo{m, f, t, d})
 				}
@@ -95,6 +100,10 @@ func main() {
 	rng := rand.New(rand.NewSource(*seed))
 	rng.Shuffle(len(combos), func(a, b int) { combos[a], combos[b] = combos[b], combos[a] })
 
+	if *opt == "cmaes" {
+		runCMA(combos, *gens, *lambda, *seed, *out)
+		return
+	}
 	cfgs := []twinbot.Params{twinbot.DefaultParams()}
 	for len(cfgs) < *nCfg {
 		cfgs = append(cfgs, sample(rng))
@@ -194,4 +203,116 @@ func main() {
 	b, _ := json.MarshalIndent(best, "", "  ")
 	os.WriteFile(*out, b, 0o644)
 	fmt.Println("best configuration:", alive[0], "written to", *out)
+}
+
+// runCMA tunes with separable CMA-ES on the competition-shaped loss (bot/eval). Every candidate of a
+// generation plays the same games (common random numbers); all play 8, the better half plays 16 more
+// (racing). Each game's net worth is compared with the default parameters on the identical game.
+func runCMA(combos []combo, gens, lambda int, seed int64, out string) {
+	def := twinbot.DefaultParams()
+	var mu sync.Mutex
+	base := map[int]arena.Row{}
+	play := func(cfg twinbot.Params, k int) arena.Row {
+		c := combos[k%len(combos)]
+		r, _ := arena.Candidate(arena.Play(arena.Job{Map: c.m, Field: c.field, Ticks: c.ticks, DPC: c.dpc, TellDPC: 1.5, Seed: int64(k + 1), A: cfg}), "cand")
+		return r
+	}
+	baseline := func(k int) arena.Row {
+		mu.Lock()
+		r, ok := base[k]
+		mu.Unlock()
+		if !ok {
+			r = play(def, k)
+			mu.Lock()
+			base[k] = r
+			mu.Unlock()
+		}
+		return r
+	}
+	lp := eval.DefaultLossParams()
+	evalOn := func(cands []twinbot.Params, ks []int) [][]eval.Game {
+		res := make([][]eval.Game, len(cands))
+		for i := range res {
+			res[i] = make([]eval.Game, len(ks))
+		}
+		var wg sync.WaitGroup
+		sem := make(chan struct{}, runtime.NumCPU())
+		for i, c := range cands {
+			for j, k := range ks {
+				wg.Add(1)
+				go func(i, j, k int, c twinbot.Params) {
+					defer wg.Done()
+					sem <- struct{}{}
+					defer func() { <-sem }()
+					r, b := play(c, k), baseline(k)
+					res[i][j] = eval.Game{W: r.NetWorth, WDefault: b.NetWorth, WBestRival: r.BestRival, DNQ: r.DNQ}
+				}(i, j, k, c)
+			}
+		}
+		wg.Wait()
+		return res
+	}
+	loss := func(g []eval.Game) float64 {
+		t, _, _, _, dq := eval.Loss(g, lp)
+		if dq {
+			return math.Inf(1)
+		}
+		return t
+	}
+	cma := NewCMA(encode(def), 0.15, lambda, seed)
+	best, bestLoss := def, 0.0 // the defaults have loss ~0 against themselves on growth; hinge/cvar decide
+	fmt.Println("gen  best-of-gen-loss  sigma   (loss vs defaults: negative = better)")
+	for g := 0; g < gens; g++ {
+		xs := cma.Ask()
+		cands := make([]twinbot.Params, len(xs))
+		for i, x := range xs {
+			cands[i] = decode(x)
+		}
+		first := make([]int, 8)
+		rest := make([]int, 16)
+		for i := range first {
+			first[i] = g*24 + i
+		}
+		for i := range rest {
+			rest[i] = g*24 + 8 + i
+		}
+		r1 := evalOn(cands, first)
+		losses := make([]float64, len(cands))
+		order := make([]int, len(cands))
+		for i := range cands {
+			losses[i] = loss(r1[i])
+			order[i] = i
+		}
+		sort.Slice(order, func(a, b int) bool { return losses[order[a]] < losses[order[b]] })
+		surv := order[:len(order)/2]
+		sc := make([]twinbot.Params, len(surv))
+		for i, idx := range surv {
+			sc[i] = cands[idx]
+		}
+		r2 := evalOn(sc, rest)
+		genBest, genBestLoss := -1, math.Inf(1)
+		for i, idx := range surv {
+			all := append(append([]eval.Game(nil), r1[idx]...), r2[i]...)
+			losses[idx] = loss(all)
+			if losses[idx] < genBestLoss {
+				genBest, genBestLoss = idx, losses[idx]
+			}
+		}
+		for _, idx := range order[len(order)/2:] {
+			losses[idx] += 1 // eliminated in the race: rank after every survivor
+		}
+		// the defaults' loss on the same 24 games, for reference
+		dl := loss(append(append([]eval.Game(nil), evalOn([]twinbot.Params{def}, first)[0]...), evalOn([]twinbot.Params{def}, rest)[0]...))
+		rel := genBestLoss - dl
+		if genBest >= 0 && rel < bestLoss {
+			best, bestLoss = cands[genBest], rel
+		}
+		cma.Tell(xs, losses)
+		fmt.Printf("%3d  %+.4f (defaults %.4f)  %.3f\n", g, rel, dl, cma.sigma)
+	}
+	b, _ := json.MarshalIndent(best, "", "  ")
+	os.WriteFile(out, b, 0o644)
+	m, _ := json.MarshalIndent(decode(cma.Mean()), "", "  ")
+	os.WriteFile(strings.TrimSuffix(out, ".json")+".mean.json", m, 0o644)
+	fmt.Printf("best (loss %+.4f vs defaults on its generation's games) written to %s; CMA mean to %s\n", bestLoss, out, strings.TrimSuffix(out, ".json")+".mean.json")
 }
