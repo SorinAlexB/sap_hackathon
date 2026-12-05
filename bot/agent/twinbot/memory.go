@@ -15,6 +15,8 @@ type Memory struct {
 	Teams      int
 	Jumps      []float64
 	Rho        float64
+	RhoLo      float64 `json:",omitempty"` // clearing-price ratio of ordinary stores (TierRho)
+	RhoHi      float64 `json:",omitempty"` // and of premium stores
 	DPC, K     float64
 	PricesPaid []int64
 }
@@ -65,6 +67,7 @@ func (b *Bot) SetMemory(m Memory) { b.memory = &m }
 func (b *Bot) Memory() Memory {
 	jumps, rho, paid := b.auc.Observed()
 	m := Memory{Version: memoryVersion, MapStores: b.lobbyStores, Teams: b.lobbyTeams, Jumps: jumps, Rho: rho, PricesPaid: paid}
+	m.RhoLo, m.RhoHi = b.auc.Tiers()
 	if b.cal != nil {
 		if c := b.cal.Best(); c.Confident {
 			m.DPC, m.K = c.DPC, c.K

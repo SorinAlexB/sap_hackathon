@@ -1,20 +1,24 @@
 {
   "Auction": {
-    "Aggr": 4,
-    "RhoPrior": 1,
+    "Aggr": 5.7,
+    "RhoPrior": 0.53,
     "PriorCover": 0.05,
-    "CoverQ": 0.8,
-    "DNQMargin": 2,
+    "CoverQ": 0.77,
+    "DNQMargin": 0,
     "MCSamples": 48,
     "CostDur": 12,
-    "ReserveTicks": 8,
-    "MaxFrac": 0.9,
+    "ReserveTicks": 4.8,
+    "MaxFrac": 0.99,
     "ShotLeadMs": 0,
-    "MustWinEase": 0.8,
+    "MustWinEase": 0.92,
     "PacingRate": 0,
     "Depletion": true,
     "OverlapPenalty": 0,
-    "CrowdQ": 0
+    "CrowdQ": 0,
+    "SlotW": 1,
+    "TierRho": false,
+    "RhoHiPrior": 1.1,
+    "LaterW": 1.072
   },
   "Pricing": {
     "Horizon": 400,

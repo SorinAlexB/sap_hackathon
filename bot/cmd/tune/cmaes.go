@@ -136,6 +136,40 @@ var dims = []dim{
 	{0, 0.6, false, func(p *twinbot.Params) float64 { return p.Supply.GapOverbid }, func(p *twinbot.Params, v float64) { p.Supply.GapOverbid = v }},
 }
 
+// auctionDims tunes the auction only (--dims auction): the trading side is held fixed.
+var auctionDims = []dim{
+	{0.5, 6, false, func(p *twinbot.Params) float64 { return p.Auction.Aggr }, func(p *twinbot.Params, v float64) { p.Auction.Aggr = v }},
+	{0.5, 1, false, func(p *twinbot.Params) float64 { return p.Auction.CoverQ }, func(p *twinbot.Params, v float64) { p.Auction.CoverQ = v }},
+	{0.5, 1, false, func(p *twinbot.Params) float64 { return p.Auction.MaxFrac }, func(p *twinbot.Params, v float64) { p.Auction.MaxFrac = v }},
+	{0, 4, true, func(p *twinbot.Params) float64 { return float64(p.Auction.DNQMargin) }, func(p *twinbot.Params, v float64) { p.Auction.DNQMargin = int(v) }},
+	{2, 15, false, func(p *twinbot.Params) float64 { return p.Auction.ReserveTicks }, func(p *twinbot.Params, v float64) { p.Auction.ReserveTicks = v }},
+	{0, 1, false, func(p *twinbot.Params) float64 { return p.Auction.MustWinEase }, func(p *twinbot.Params, v float64) { p.Auction.MustWinEase = v }},
+	{0.2, 2, false, func(p *twinbot.Params) float64 { return p.Auction.RhoPrior }, func(p *twinbot.Params, v float64) { p.Auction.RhoPrior = v }},
+	{0, 1, false, func(p *twinbot.Params) float64 { return p.Auction.SlotW }, func(p *twinbot.Params, v float64) { p.Auction.SlotW = v }},
+	{0.5, 1.2, false, func(p *twinbot.Params) float64 { return lw(p.Auction.LaterW) }, func(p *twinbot.Params, v float64) { p.Auction.LaterW = v }},
+	{0.2, 2.5, false, func(p *twinbot.Params) float64 { return hiPrior(p) }, func(p *twinbot.Params, v float64) { p.Auction.RhoHiPrior = v }},
+	{0, 1, false, func(p *twinbot.Params) float64 { return b2f(p.Auction.TierRho) }, func(p *twinbot.Params, v float64) { p.Auction.TierRho = v >= 0.5 }},
+}
+
+func lw(x float64) float64 {
+	if x <= 0 {
+		return 1
+	}
+	return x
+}
+func hiPrior(p *twinbot.Params) float64 {
+	if p.Auction.RhoHiPrior <= 0 {
+		return p.Auction.RhoPrior
+	}
+	return p.Auction.RhoHiPrior
+}
+func b2f(b bool) float64 {
+	if b {
+		return 0.75
+	}
+	return 0.25
+}
+
 func encode(p twinbot.Params) []float64 {
 	x := make([]float64, len(dims))
 	for i, d := range dims {

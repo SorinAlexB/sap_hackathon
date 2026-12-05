@@ -76,7 +76,11 @@ func main() {
 	lambda := flag.Int("lambda", 12, "cmaes: candidates per generation")
 	mixture := flag.String("mixture", "", "league game JSON: field \"nash\" draws opponents from its Nash mix")
 	fieldList := flag.String("fields", "mixed,smart", "opponent fields used for evaluation")
+	dimSet := flag.String("dims", "all", "parameters searched by cmaes: all | auction")
 	flag.Parse()
+	if *dimSet == "auction" {
+		dims = auctionDims
+	}
 	if *mixture != "" {
 		g, err := league.Load(*mixture)
 		if err != nil {

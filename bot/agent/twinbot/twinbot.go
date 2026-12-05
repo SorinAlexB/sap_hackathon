@@ -69,6 +69,7 @@ func (b *Bot) OnLobby(v agent.WorldView) {
 	dpc, k := v.P.DPC, v.P.K
 	if m := b.memory; m != nil && m.Similar(len(v.Stores), len(v.Teams)) {
 		b.auc.Seed(m.Jumps, m.Rho)
+		b.auc.SeedTiers(m.RhoLo, m.RhoHi)
 		if m.DPC > 0 && m.K > 0 {
 			dpc, k = m.DPC, m.K // calibration starts from what the last round measured
 		}

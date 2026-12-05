@@ -92,3 +92,20 @@ available (`go run ./cmd/tune --opt cmaes`) and is used by the PSRO loop.
   +0.0..+0.6% in all 6 cells (game15/competition/default × smart/mixed, 16 games), loss 0.0057 vs 0.0069 (not significant).
 - Rejected: `ShareBudget` (split cash by expected sales: −1.0..+1.8%, worse tail), ReserveTicks 12 (−0.3..−4.5%),
   RivalWeight 1.5 (no effect).
+
+## v3.3 — auction tuned against a field distilled from the live games (2026-12-06)
+
+- Live 20-team durlea game (40 stores, 14 of them in two zones): v3.2 (Wildcard2) 10th. Its DNQ guard counted
+  every rival slot as filled (40 stores = 20 x 2), went must-win in round 4 and bought the worst store on the map
+  (one zone, pop 371) while 9 stores later sold for 1-8 and 2 stayed unsold. Two-zone stores earn ~2x.
+- Distilled opponent `arena/real.go` (field `real`): our trading engine + the bidding seen in both live games
+  (late snipes, premium stores at 45-90% of cash, ordinary ones cheap, partial participation). Reproduces the
+  live outcome: v3.2 averages 7th, 0/8 wins on the live map.
+- Random search (24 configs x 24 games) + held-out gate (64 paired games, fresh seeds): best = patient auction
+  (DNQMargin 0, LaterW 1.072, Aggr 5.7, ReserveTicks 4.8, MaxFrac 0.99, MustWinEase 0.92, CoverQ 0.77,
+  RhoPrior 0.53). Held out vs v3.2: game-15 map +25.2% (wins 22/64 vs 12/64), live map +36.8% (36/64 vs 6/64).
+- Old fields (10 maps x mixed/smart/snipers, 16 games): famine +21..+32%, competition +6..+16%, bigzone/smart
+  -7.5% (still 16/16 wins), duel/mixed -1.9%; no game without a store. Self-play: no store lost (famine's 2/8 are
+  structural).
+- Rejected: TierRho (two price ratios), LaterW < 1, ReserveTicks 8 with the new set, SlotW 0 with DNQMargin 0
+  (guard effectively off: storeless games).

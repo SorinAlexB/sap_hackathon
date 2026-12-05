@@ -116,6 +116,8 @@ func PlayFull(j Job) ([]Row, sim.Result) {
 		case j.Field == "nash" && j.Sampler != nil:
 			st := j.Sampler.Draw(rng)
 			a, name = st.Make(j.Seed*17+int64(k)), st.Name
+		case j.Field == "real":
+			a, name = NewRealBidder(j.Seed*17+int64(k)), "real"
 		case j.Field == "snipers":
 			name = sniperNames[(k-1)%len(sniperNames)]
 			a, _ = zoo.ByName(name, j.Seed*17+int64(k))
