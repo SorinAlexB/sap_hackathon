@@ -23,7 +23,8 @@
     "MinDur": 3,
     "ReserveFrac": 0.1,
     "Overbid": 0,
-    "CancelEarly": true
+    "CancelEarly": true,
+    "MinCap": 2
   },
   "Calibrate": true,
   "Safe": false

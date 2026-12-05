@@ -205,3 +205,38 @@ func TestCalibratorUsesSoldOutTicksAsLowerBounds(t *testing.T) {
 		t.Errorf("sold-out ticks must rule out demand below the sales: %+v", b)
 	}
 }
+
+// A store whose sales exceed its shelf is always "short". The contract ending next tick must
+// still be cancelled when its delivery would mostly overflow: the replacement order was sized
+// assuming the cancel, and units beyond the shelf are destroyed after being paid for.
+func TestSupplyCancelsWhenDeliveryWouldOverflow(t *testing.T) {
+	sp := supply.New(supply.DefaultParams())
+	v := oneZone(1, 300, 50, 20)
+	v.Stores[0].Shelf = 400
+	v.Mine = []agent.OwnStore{{ID: 0, Stock: 0}}
+	v.Contracts = []twin.Contract{
+		{ID: 7, Supplier: 1, Store: 0, Qty: 300, Offer: 18, Dur: 3, Submitted: 18, End: 21, Start: 19, Status: twin.Active},
+		{ID: 8, Supplier: 1, Store: 0, Qty: 350, Offer: 18, Dur: 3, Submitted: 19, End: 22, Start: 20, Status: twin.Active},
+	}
+	plan := sp.Plan(v, map[int]float64{0: 426}) // sales above the 400 shelf
+	for _, a := range plan.Actions {
+		if a.Kind == agent.Cancel && a.ContractID == 7 {
+			return
+		}
+	}
+	t.Errorf("contract 7 would deliver 300 into a shelf that 350 already fills to 87%%; actions %+v", plan.Actions)
+}
+
+// With a 2-tick contract cap (games under 30 ticks) a contract delivers once, at its end tick.
+// It must not be cancelled one tick before that: the refund is 80% and nothing was delivered.
+func TestSupplyNeverCancelsBeforeTheFirstDelivery(t *testing.T) {
+	sp := supply.New(supply.DefaultParams())
+	v := oneZone(1, 100, 20, 11) // T=20: contracts capped at 2 ticks
+	v.Mine = []agent.OwnStore{{ID: 0, Stock: 300}}
+	v.Contracts = []twin.Contract{{ID: 9, Supplier: 1, Store: 0, Qty: 100, Offer: 18, Dur: 2, Submitted: 10, End: 12, Start: 11, Status: twin.Active}}
+	for _, a := range sp.Plan(v, map[int]float64{0: 74}).Actions {
+		if a.Kind == agent.Cancel && a.ContractID == 9 {
+			t.Fatal("cancelled a contract before its only delivery")
+		}
+	}
+}

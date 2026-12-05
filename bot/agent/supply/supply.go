@@ -18,12 +18,13 @@ type Params struct {
 	ReserveFrac float64 // share of cash never committed to one contract
 	Overbid     float64 // 0..1: how far to bid above list towards the clearing drill's price when contested
 	CancelEarly bool    // cancel one tick before expiry (refund counts one tick more than deliveries left)
+	MinCap      int     // sign nothing when the server's contract cap is below this (2-tick contracts cost 2x per unit)
 }
 
 // DefaultParams are the starting values before tuning.
 func DefaultParams() Params {
 	// DurCap 40 and Overbid 0 from the paired A/B experiments in results/experiments.md (E5, E6b)
-	return Params{BufferTicks: 1, DurCap: 40, MinDur: 3, ReserveFrac: 0.1, Overbid: 0, CancelEarly: true}
+	return Params{BufferTicks: 1, DurCap: 40, MinDur: 3, ReserveFrac: 0.1, Overbid: 0, CancelEarly: true, MinCap: 2}
 }
 
 // Policy keeps per-drill experience between ticks.
@@ -97,6 +98,9 @@ func FirstContractCost(expectedSales float64, offer int64, dur int) int64 {
 func (s *Policy) duration(v agent.TickView) (d int, deliveries int) {
 	T := v.P.PlayingTicks
 	maxD := twin.MaxDuration(v.P)
+	if maxD < s.P.MinCap {
+		return 0, 0
+	}
 	if s.P.DurCap > 0 && s.P.DurCap < maxD {
 		maxD = s.P.DurCap
 	}
@@ -171,7 +175,9 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 		// cancel one tick before expiry when the delivery is not needed
 		if s.P.CancelEarly {
 			for _, c := range mine {
-				if c.Status != twin.Active || c.End != next || c.End > T {
+				// only after it has delivered: a 2-tick contract's single delivery is at End, and
+				// cancelling it one tick before would refund 80% for nothing delivered
+				if c.Status != twin.Active || c.End != next || c.End > T || c.Start+1 > v.Tick {
 					continue
 				}
 				other := 0
@@ -180,14 +186,18 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 						other += o.Qty
 					}
 				}
-				need := S
+				// A delivery is only worth taking for units that fit on the shelf and sell: anything
+				// beyond the shelf is destroyed. The new orders were sized assuming this cancel, so
+				// keeping the contract when sales exceed the shelf double-delivers into a full shelf.
+				need := math.Min(S, float64(shelf))
 				if next > T {
 					need = 0
 				}
-				if float64(own.Stock+other) >= need || next >= T {
+				gap := need - float64(own.Stock+other) // units this delivery would usefully add
+				if gap < 0.5*float64(c.Qty) || next >= T {
 					// on the final tick an undelivered unit is worth 1.6x its cost as a refund
 					// but only the cheapest list price on the shelf, so cancel unless it sells
-					if next >= T && float64(own.Stock+other) < need {
+					if next >= T && gap > 0 {
 						continue
 					}
 					out.Actions = append(out.Actions, agent.Action{Kind: agent.Cancel, ContractID: c.ID})
