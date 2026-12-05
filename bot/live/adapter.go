@@ -77,6 +77,7 @@ type Runner struct {
 	lastSlice, lastLB                time.Time
 	lbInFlight                       bool
 	beat                             atomic.Int64 // unix ms of the main loop's last iteration
+	rebuilt                          bool         // the world was re-read when the auction started
 	lastTickAt                       time.Time
 	tickGap                          time.Duration // smoothed time between tick events
 	supInFlight                      bool
@@ -379,6 +380,66 @@ func (r *Runner) teamOf(name string) int {
 	return -1
 }
 
+// rebuild re-reads the world (map, teams, drills) when the game turns out to differ from the one read
+// at start-up, e.g. a game published after the bot connected. It keeps the stream and bot running.
+func (r *Runner) rebuild() error {
+	if r.C == nil {
+		return fmt.Errorf("no client")
+	}
+	phase := r.phase
+	saved := r.world()
+	r.teams, r.zones, r.supID, r.supPrice, r.supCap, r.supUsed = nil, nil, nil, nil, nil, nil
+	if err := r.bootstrap(r.ctx); err != nil {
+		r.restore(saved) // all or nothing: keep the previous view of the world
+		return err
+	}
+	if phase != "" && phase != "LOBBY" {
+		r.phase = phase
+	}
+	r.joined = "LOBBY" // a rebuild is not a restart in the middle of play
+	r.logf("world_rebuilt", map[string]interface{}{"stores": len(r.storeID), "teams": len(r.teams)})
+	return nil
+}
+
+// worldState is everything bootstrap builds, so a failed rebuild can be undone.
+type worldState struct {
+	teamName, phase, joined string
+	tick, me                int
+	teams                   []string
+	teamIdx                 map[string]int
+	storeID                 []int64
+	storeIdx                map[int64]int
+	storeByName             map[string]int
+	shelf                   []int
+	storeZones              [][]int
+	zones                   []agent.ZoneInfo
+	supID                   []int64
+	supIdx                  map[int64]int
+	supPrice                []int64
+	supCap, supUsed, owner  []int
+	rating                  []float64
+	seen                    []bool
+	cash, revenue           []int64
+	P                       twin.Params
+	openEv                  map[int64]*AuctionEvent
+	mineStock               map[int]int
+	lastPrice               map[int]int64
+}
+
+func (r *Runner) world() worldState {
+	return worldState{r.teamName, r.phase, r.joined, r.tick, r.me, r.teams, r.teamIdx, r.storeID, r.storeIdx, r.storeByName,
+		r.shelf, r.storeZones, r.zones, r.supID, r.supIdx, r.supPrice, r.supCap, r.supUsed, r.owner, r.rating, r.seen,
+		r.cash, r.revenue, r.P, r.openEv, r.mineStock, r.lastPrice}
+}
+
+func (r *Runner) restore(w worldState) {
+	r.teamName, r.phase, r.joined, r.tick, r.me = w.teamName, w.phase, w.joined, w.tick, w.me
+	r.teams, r.teamIdx, r.storeID, r.storeIdx, r.storeByName = w.teams, w.teamIdx, w.storeID, w.storeIdx, w.storeByName
+	r.shelf, r.storeZones, r.zones, r.supID, r.supIdx = w.shelf, w.storeZones, w.zones, w.supID, w.supIdx
+	r.supPrice, r.supCap, r.supUsed, r.owner, r.rating, r.seen = w.supPrice, w.supCap, w.supUsed, w.owner, w.rating, w.seen
+	r.cash, r.revenue, r.P, r.openEv, r.mineStock, r.lastPrice = w.cash, w.revenue, w.P, w.openEv, w.mineStock, w.lastPrice
+}
+
 // handleBatch applies events in order and plans at most once, for the newest complete tick: when
 // ticks arrive faster than we act (or in a burst after a server pause), older ticks are skipped.
 func (r *Runner) handleBatch(evs []Event) {
@@ -524,10 +585,21 @@ func (r *Runner) onTimer(now time.Time) {
 
 func (r *Runner) onAuctionEvent(a *AuctionEvent, now time.Time) {
 	i, ok := r.storeByName[a.StoreName]
-	if !ok {
-		return
+	starting := r.phase != "PLAYING" && r.phase != "AUCTION"
+	if !ok || starting && !r.rebuilt {
+		// The game may have been published (or its map changed) after this process read the world:
+		// re-read map, teams and drills before acting, or every round would name unknown stores.
+		r.rebuilt = true
+		if err := r.rebuild(); err != nil {
+			r.logf("rebuild_failed", map[string]interface{}{"err": err.Error()})
+		}
+		i, ok = r.storeByName[a.StoreName]
+		if !ok {
+			r.logf("unknown_store", map[string]interface{}{"store": a.StoreName})
+			return
+		}
 	}
-	if r.phase != "PLAYING" && r.phase != "AUCTION" {
+	if starting {
 		// the auction just started: the server assigned every team the starting balance, but our
 		// copy still holds the LOBBY balance (0). Without this the first round is valued with no cash.
 		for t := range r.cash {

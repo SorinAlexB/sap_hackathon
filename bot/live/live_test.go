@@ -584,3 +584,40 @@ func TestChaosAddsLatency(t *testing.T) {
 		t.Errorf("without latency %v, with 150 ms latency %v", fast, slow)
 	}
 }
+
+// The bot started before the game was published (or the map changed): an auction round names a
+// store the bot has never seen. It must re-read the world and play the round, not ignore it.
+func TestUnknownStoreTriggersWorldRebuild(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/teams/me":
+			io.WriteString(w, `{"teamName":"B","displayName":"B","balance":0}`)
+		case "/game/state":
+			io.WriteString(w, `{"phase":"AUCTION","tick":0,"auctionSettings":{"bidCooldownMs":500,"maxBid":1000000,
+			  "maxStoresPerTeam":2,"minBid":1,"roundDurationSeconds":10,"startingBalance":100000},
+			  "teamDisplayNames":{"A":"A","B":"B"},
+			  "stores":[{"id":99,"name":"Fresh Market","rating":3,"owner":null},{"id":98,"name":"Other Market","rating":3,"owner":null}],
+			  "zones":[{"id":7,"name":"Z","population":300,"storeIds":[98,99]}]}`)
+		case "/stores/99", "/stores/98":
+			io.WriteString(w, `{"id":99,"name":"Fresh Market","rating":3,"shelfCapacity":400}`)
+		case "/suppliers":
+			io.WriteString(w, `[{"id":1,"name":"D","pricePerUnit":18,"capacityPerTick":500,"usedCapacity":0}]`)
+		default:
+			io.WriteString(w, "[]")
+		}
+	}))
+	defer srv.Close()
+	r := testRunner() // knows stores s10, s11, s12 only
+	r.C = NewClient(srv.URL, "k")
+	r.Bot = &recBot{}
+	r.ctx, r.msgs = context.Background(), make(chan func(), 16)
+	r.phase = "LOBBY"
+	r.onAuctionEvent(&AuctionEvent{RoundID: 5, StoreName: "Fresh Market", Status: "OPEN", EndsAtEpochMs: time.Now().UnixMilli() + 9000}, time.Now())
+	i, ok := r.storeByName["Fresh Market"]
+	if !ok || len(r.storeID) != 2 || r.phase != "AUCTION" || !r.seen[i] || r.openEv[5] == nil {
+		t.Fatalf("world not rebuilt: stores %v phase %s", r.storeID, r.phase)
+	}
+	if v := r.auctionView(); len(v.Open) != 1 || v.Teams[v.Me].Cash != 100000 {
+		t.Errorf("the round must be playable: %+v", v.Open)
+	}
+}

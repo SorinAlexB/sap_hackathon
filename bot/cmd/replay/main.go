@@ -56,7 +56,7 @@ func readLog(path string) (*botLog, error) {
 		}
 		b.rows = append(b.rows, r)
 		switch str(r, "kind") {
-		case "lobby":
+		case "lobby": // the last one wins (the world is re-read when the auction starts)
 			b.me = int(num(r, "me"))
 		case "state":
 			b.states[int(num(r, "tick"))] = r
@@ -89,10 +89,9 @@ func main() {
 		logs = append(logs, l)
 	}
 	var lobby row
-	for _, r := range logs[0].rows {
+	for _, r := range logs[0].rows { // the last lobby row describes the game actually played
 		if str(r, "kind") == "lobby" {
 			lobby = r
-			break
 		}
 	}
 	p := twin.DefaultParams()
