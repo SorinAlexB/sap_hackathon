@@ -1,0 +1,116 @@
+package twinbot
+
+import (
+	"fmt"
+	"sort"
+	"testing"
+
+	"spicerush/agent"
+	"spicerush/agent/zoo"
+	"spicerush/sim"
+	"spicerush/twin"
+)
+
+func defaultMap(t testing.TB) sim.MapSpec {
+	m, err := sim.LoadMap("../../sim/testdata/default.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+type field func(seat int) agent.Agent
+
+func play(t testing.TB, m sim.MapSpec, p twin.Params, seed int64, nOpp int, opp field, viewP *twin.Params) (sim.Result, int) {
+	me := int(seed) % (nOpp + 1)
+	var ag []agent.Agent
+	for i := 0; i <= nOpp; i++ {
+		if i == me {
+			ag = append(ag, New("twin", DefaultParams(), seed))
+		} else {
+			ag = append(ag, opp(i))
+		}
+	}
+	return sim.Run(sim.Config{Map: m, P: p, Seed: seed, JitterMs: 40, ViewP: viewP}, ag), me
+}
+
+func rank(r sim.Result, me int) int {
+	k := 1
+	for i, w := range r.NetWorth {
+		if i != me && w > r.NetWorth[me] {
+			k++
+		}
+	}
+	return k
+}
+
+func summary(t *testing.T, label string, m sim.MapSpec, p twin.Params, games int, nOpp int, opp field, viewP *twin.Params) (wins, dnq int, ranks []int) {
+	var mine, best []int64
+	stock := 0
+	for s := int64(1); s <= int64(games); s++ {
+		r, me := play(t, m, p, s, nOpp, opp, viewP)
+		k := rank(r, me)
+		ranks = append(ranks, k)
+		if k == 1 {
+			wins++
+		}
+		if r.DNQ[me] {
+			dnq++
+		}
+		other := int64(0)
+		for i, w := range r.NetWorth {
+			if i != me && w > other {
+				other = w
+			}
+		}
+		mine, best = append(mine, r.NetWorth[me]), append(best, other)
+		stock += r.Stats[me].StockoutTicks
+		if s == 1 {
+			t.Logf("%s seed1: me=%d stores=%v spend=%d worth=%d stats=%+v | best rival %d", label, me, r.Stores[me], r.AuctionSpend[me], r.NetWorth[me], r.Stats[me], other)
+		}
+	}
+	sort.Ints(ranks)
+	t.Logf("%s: wins %d/%d dnq %d ranks %v mean worth %d vs best rival %d, stockout store-ticks %d",
+		label, wins, games, dnq, ranks, mean(mine), mean(best), stock)
+	return
+}
+
+func mean(x []int64) int64 {
+	var s int64
+	for _, v := range x {
+		s += v
+	}
+	return s / int64(len(x))
+}
+
+func params(ticks int) twin.Params {
+	p := twin.DefaultParams()
+	p.PlayingTicks, p.RoundSeconds = ticks, 1
+	return p
+}
+
+func TestVsNaive(t *testing.T) {
+	m := defaultMap(t)
+	wins, dnq, _ := summary(t, "vs7naive T50", m, params(50), 20, 7, func(int) agent.Agent { return zoo.NewNaive() }, nil)
+	if wins != 20 || dnq != 0 {
+		t.Errorf("want 20 wins, 0 dnq; got %d, %d", wins, dnq)
+	}
+}
+
+func TestVsEconomists(t *testing.T) {
+	m := defaultMap(t)
+	for _, T := range []int{50, 300} {
+		wins, dnq, _ := summary(t, fmt.Sprintf("vs7econ T%d", T), m, params(T), 20, 7, func(int) agent.Agent { return zoo.NewEconomist() }, nil)
+		if dnq != 0 || wins < 14 {
+			t.Errorf("T=%d: wins %d dnq %d", T, wins, dnq)
+		}
+	}
+}
+
+func TestSelfPlay(t *testing.T) {
+	m := defaultMap(t)
+	_, dnq, _ := summary(t, "vs7twin T300", m, params(300), 8, 7, func(i int) agent.Agent { return New("twin", DefaultParams(), int64(i*97)) }, nil)
+	if dnq != 0 {
+		t.Errorf("dnq %d", dnq)
+	}
+}
