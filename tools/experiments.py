@@ -32,7 +32,9 @@ def tweak(base, path, value):
 EXPERIMENTS = [  # (id, title, path in Params, alternative values)
     ("E1", "cancel one tick before expiry (A = on, B = off)", ["Supply", "CancelEarly"], [False]),
     ("E2", "price: rival/rating weight (A = 1.0)", ["Pricing", "RivalWeight"], [0.0, 0.5]),
-    ("E4", "auction aggressiveness Aggr (A = 1.25)", ["Auction", "Aggr"], [0.6, 0.9, 1.6, 2.0]),
+    ("E4", "late-jump cover multiplier Aggr (A = 1.25)", ["Auction", "Aggr"], [0.6, 2.0, 4.0]),
+    ("E4b", "cover before 3 rounds of data, share of ceiling (A = 0.05)", ["Auction", "PriorCover"], [0.0, 0.2, 0.5]),
+    ("E4c", "quantile of late jumps used as cover (A = 0.8)", ["Auction", "CoverQ"], [0.5, 1.0]),
     ("E5", "overbid on contested drills (A = 0.5)", ["Supply", "Overbid"], [0.0, 1.0]),
     ("E6", "shelf buffer in ticks of sales (A = 1.0)", ["Supply", "BufferTicks"], [0.0, 0.5, 2.0]),
     ("E6b", "longest contract signed (A = 12)", ["Supply", "DurCap"], [5, 8, 20, 40]),
@@ -47,6 +49,7 @@ def main():
     ap.add_argument("--maps", default=os.path.join(ROOT, "maps"))
     ap.add_argument("--ticks", default="50,300,1800")
     a = ap.parse_args()
+    a.out, a.maps = os.path.abspath(a.out), os.path.abspath(a.maps)  # tourney runs from bot/
     os.makedirs(a.out, exist_ok=True)
     base = default_params()
     md = open(os.path.join(a.out, "experiments.md"), "w")
@@ -61,6 +64,8 @@ def main():
             r = subprocess.run(["go", "run", "./cmd/tourney", "--maps", a.maps, "--only", "competition,drought,famine",
                                 "--fields", "mixed,smart", "--games", str(a.games), "--ticks", a.ticks, "--compare", alt, "--out", csv],
                                cwd=BOT, capture_output=True, text=True)
+            if r.returncode:
+                sys.exit(f"tourney failed for {eid} B={v}:\n{r.stderr[-1500:]}")
             md.write(f"## {eid}: {title}, B = {v}\n\n```\n{r.stdout.strip()}\n```\n\n")
             md.flush()
             print(f"{eid} B={v}: done", flush=True)

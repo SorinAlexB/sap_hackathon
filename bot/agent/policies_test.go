@@ -94,7 +94,8 @@ func TestSupplyContractShape(t *testing.T) {
 		t.Fatal("no contract at tick 0")
 	}
 	a := plan.Actions[0]
-	if a.Kind != agent.Submit || a.Dur != 12 || a.Qty < 74 || a.Qty > 400 {
+	// T=300: the server caps contracts at 30 ticks, below the policy's own cap of 40
+	if a.Kind != agent.Submit || a.Dur != 30 || a.Qty < 74 || a.Qty > 400 {
 		t.Errorf("first contract %+v", a)
 	}
 	// an ACTIVE contract ending next tick is cancelled now (refund counts one more tick)

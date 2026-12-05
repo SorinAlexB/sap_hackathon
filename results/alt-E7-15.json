@@ -1,0 +1,30 @@
+{
+ "Auction": {
+  "Aggr": 1.25,
+  "RhoPrior": 1,
+  "PriorCover": 0.05,
+  "CoverQ": 0.8,
+  "DNQMargin": 2,
+  "MCSamples": 48,
+  "CostDur": 12,
+  "ReserveTicks": 15,
+  "MaxFrac": 0.9
+ },
+ "Pricing": {
+  "Horizon": 400,
+  "Every": 3,
+  "RivalWeight": 1,
+  "MinMargin": 0.05,
+  "Step": 3
+ },
+ "Supply": {
+  "BufferTicks": 1,
+  "DurCap": 12,
+  "MinDur": 3,
+  "ReserveFrac": 0.1,
+  "Overbid": 0.5,
+  "CancelEarly": true
+ },
+ "Calibrate": true,
+ "Safe": false
+}

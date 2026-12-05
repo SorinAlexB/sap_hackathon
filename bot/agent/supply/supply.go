@@ -22,7 +22,8 @@ type Params struct {
 
 // DefaultParams are the starting values before tuning.
 func DefaultParams() Params {
-	return Params{BufferTicks: 1, DurCap: 12, MinDur: 3, ReserveFrac: 0.1, Overbid: 0.5, CancelEarly: true}
+	// DurCap 40 and Overbid 0 from the paired A/B experiments in results/experiments.md (E5, E6b)
+	return Params{BufferTicks: 1, DurCap: 40, MinDur: 3, ReserveFrac: 0.1, Overbid: 0, CancelEarly: true}
 }
 
 // Policy keeps per-drill experience between ticks.

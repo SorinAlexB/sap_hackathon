@@ -4,9 +4,10 @@
 //
 // Every configuration plays the same games (paired seeds, maps, tick counts, fields). After each round
 // the best quarter survives and the number of games doubles. A configuration that ever finishes a game
-// without a store is disqualified. Score = geometric mean over games of (net worth / best rival's net
-// worth); raw net worth would be dominated by the longest games. The default parameters are always
-// configuration 0, so the result is never worse than the defaults on the evaluation set.
+// without a store is disqualified. Score = mean over games of log(net worth / net worth of the default
+// parameters in the identical game): a paired relative gain that weighs 50- and 1800-tick games alike.
+// (Scoring against the best rival instead rewarded starving rivals on the drought map, not earning more.)
+// The default parameters are configuration 0 and score exactly 0; anything selected must beat them.
 package main
 
 import (
@@ -31,7 +32,9 @@ func sample(rng *rand.Rand) twinbot.Params {
 	p := twinbot.DefaultParams()
 	u := func(lo, hi float64) float64 { return lo + rng.Float64()*(hi-lo) }
 	pick := func(xs ...int) int { return xs[rng.Intn(len(xs))] }
-	p.Auction.Aggr = u(0.7, 2.0)
+	p.Auction.Aggr = u(0.5, 4.0)
+	p.Auction.PriorCover = u(0, 0.3)
+	p.Auction.CoverQ = u(0.5, 1.0)
 	p.Auction.MaxFrac = u(0.5, 1.0)
 	p.Auction.DNQMargin = pick(1, 2, 3, 4)
 	p.Auction.ReserveTicks = u(3, 15)
@@ -59,7 +62,7 @@ type combo struct {
 
 func main() {
 	maps := flag.String("maps", "", "map directory (tools/mapgen.py --all)")
-	names := flag.String("only", "competition,drought,famine", "maps used for evaluation")
+	names := flag.String("only", "competition,default,famine,glut", "maps used for evaluation")
 	ticks := flag.String("ticks", "50,300,1800", "tick counts used for evaluation")
 	nCfg := flag.Int("configs", 64, "initial random configurations")
 	games := flag.Int("games", 24, "games per configuration in round 1 (doubles each round)")
@@ -101,6 +104,28 @@ func main() {
 		n, dnq int
 		wins   int
 	}
+	// net worth of the default parameters in game k, computed once per game and shared
+	var baseMu sync.Mutex
+	base := map[int]int64{}
+	play := func(cfg twinbot.Params, k int) arena.Row {
+		c := combos[k%len(combos)]
+		rows := arena.Play(arena.Job{Map: c.m, Field: c.field, Ticks: c.ticks, DPC: c.dpc, TellDPC: 1.5, Seed: int64(k + 1), A: cfg})
+		r, _ := arena.Candidate(rows, "cand")
+		return r
+	}
+	baseline := func(k int) int64 {
+		baseMu.Lock()
+		w, ok := base[k]
+		baseMu.Unlock()
+		if ok {
+			return w
+		}
+		w = play(cfgs[0], k).NetWorth
+		baseMu.Lock()
+		base[k] = w
+		baseMu.Unlock()
+		return w
+	}
 	g := *games
 	alive := make([]int, len(cfgs))
 	for i := range alive {
@@ -119,13 +144,12 @@ func main() {
 					defer wg.Done()
 					sem <- struct{}{}
 					defer func() { <-sem }()
-					c := combos[k%len(combos)]
-					rows := arena.Play(arena.Job{Map: c.m, Field: c.field, Ticks: c.ticks, DPC: c.dpc, TellDPC: 1.5, Seed: int64(k + 1), A: cfgs[ci]})
-					r, _ := arena.Candidate(rows, "cand")
+					r := play(cfgs[ci], k)
+					b := baseline(k)
 					mu.Lock()
 					s := &stats[ci]
 					s.n++
-					s.sumLog += math.Log(math.Max(0.05, arena.Score(r)))
+					s.sumLog += math.Log(math.Max(1, float64(r.NetWorth)) / math.Max(1, float64(b)))
 					if r.DNQ {
 						s.dnq++
 					}
@@ -150,7 +174,7 @@ func main() {
 			if r >= 5 {
 				break
 			}
-			fmt.Printf("  #%d cfg %-3d score %+.3f (x%.2f of best rival) wins %d/%d dnq %d\n", r+1, ci, score(ci), math.Exp(score(ci)), stats[ci].wins, stats[ci].n, stats[ci].dnq)
+			fmt.Printf("  #%d cfg %-3d score %+.3f (%+.1f%% net worth vs defaults) wins %d/%d dnq %d\n", r+1, ci, score(ci), 100*(math.Exp(score(ci))-1), stats[ci].wins, stats[ci].n, stats[ci].dnq)
 		}
 		for _, ci := range alive {
 			if ci == 0 {
