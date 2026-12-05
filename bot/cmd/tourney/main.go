@@ -23,6 +23,7 @@ import (
 	"spicerush/agent/twinbot"
 	"spicerush/arena"
 	"spicerush/eval"
+	"spicerush/league"
 	"spicerush/sim"
 )
 
@@ -63,6 +64,7 @@ func main() {
 	params := flag.String("params", "", "candidate twinbot.Params JSON")
 	compare := flag.String("compare", "", "alternative twinbot.Params JSON: paired A/B on identical seeds")
 	out := flag.String("out", "results.csv", "CSV output")
+	mixture := flag.String("mixture", "", "league game JSON for the \"nash\" field")
 	neutral := flag.Bool("neutral", false, "gate: a change that acts only in some cells may be adopted if it is neutral elsewhere")
 	memoryAB := flag.Bool("memory-ab", false, "paired test of learning between rounds: round 2 with vs without round 1's memory")
 	printDefaults := flag.Bool("print-defaults", false, "print the default twinbot.Params as JSON and exit")
@@ -95,6 +97,16 @@ func main() {
 		fmt.Fprintln(os.Stderr, "no maps found; run: python3 tools/mapgen.py --all --out maps")
 		os.Exit(2)
 	}
+	var sampler *league.Sampler
+	if *mixture != "" {
+		g, err := league.Load(*mixture)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		sp := league.NewSampler(g)
+		sampler = &sp
+	}
 	A := loadParams(*params)
 	var B *twinbot.Params
 	if *compare != "" {
@@ -107,7 +119,7 @@ func main() {
 			for _, t := range floats(*ticks) {
 				for _, d := range floats(*dpcs) {
 					for g := 0; g < *games; g++ {
-						jobs = append(jobs, arena.Job{Map: m, Field: f, Ticks: int(t), DPC: d, TellDPC: *tell, Seed: *seed + int64(g), A: A, B: B})
+						jobs = append(jobs, arena.Job{Map: m, Field: f, Ticks: int(t), DPC: d, TellDPC: *tell, Seed: *seed + int64(g), A: A, B: B, Sampler: sampler})
 					}
 				}
 			}

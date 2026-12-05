@@ -26,6 +26,7 @@ import (
 	"spicerush/agent/twinbot"
 	"spicerush/arena"
 	"spicerush/eval"
+	"spicerush/league"
 	"spicerush/sim"
 )
 
@@ -73,8 +74,18 @@ func main() {
 	opt := flag.String("opt", "cmaes", "optimiser: cmaes (separable CMA-ES, common random numbers, racing) or halving")
 	gens := flag.Int("generations", 25, "cmaes: generations")
 	lambda := flag.Int("lambda", 12, "cmaes: candidates per generation")
+	mixture := flag.String("mixture", "", "league game JSON: field \"nash\" draws opponents from its Nash mix")
 	fieldList := flag.String("fields", "mixed,smart", "opponent fields used for evaluation")
 	flag.Parse()
+	if *mixture != "" {
+		g, err := league.Load(*mixture)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		sp := league.NewSampler(g)
+		nashSampler = &sp
+	}
 
 	var maplist []sim.MapSpec
 	for _, n := range strings.Split(*names, ",") {
@@ -118,7 +129,7 @@ func main() {
 	base := map[int]int64{}
 	play := func(cfg twinbot.Params, k int) arena.Row {
 		c := combos[k%len(combos)]
-		rows := arena.Play(arena.Job{Map: c.m, Field: c.field, Ticks: c.ticks, DPC: c.dpc, TellDPC: 1.5, Seed: int64(k + 1), A: cfg})
+		rows := arena.Play(arena.Job{Map: c.m, Field: c.field, Ticks: c.ticks, DPC: c.dpc, TellDPC: 1.5, Seed: int64(k + 1), A: cfg, Sampler: nashSampler})
 		r, _ := arena.Candidate(rows, "cand")
 		return r
 	}
@@ -205,6 +216,8 @@ func main() {
 	fmt.Println("best configuration:", alive[0], "written to", *out)
 }
 
+var nashSampler *league.Sampler
+
 // runCMA tunes with separable CMA-ES on the competition-shaped loss (bot/eval). Every candidate of a
 // generation plays the same games (common random numbers); all play 8, the better half plays 16 more
 // (racing). Each game's net worth is compared with the default parameters on the identical game.
@@ -214,7 +227,7 @@ func runCMA(combos []combo, gens, lambda int, seed int64, out string) {
 	base := map[int]arena.Row{}
 	play := func(cfg twinbot.Params, k int) arena.Row {
 		c := combos[k%len(combos)]
-		r, _ := arena.Candidate(arena.Play(arena.Job{Map: c.m, Field: c.field, Ticks: c.ticks, DPC: c.dpc, TellDPC: 1.5, Seed: int64(k + 1), A: cfg}), "cand")
+		r, _ := arena.Candidate(arena.Play(arena.Job{Map: c.m, Field: c.field, Ticks: c.ticks, DPC: c.dpc, TellDPC: 1.5, Seed: int64(k + 1), A: cfg, Sampler: nashSampler}), "cand")
 		return r
 	}
 	baseline := func(k int) arena.Row {

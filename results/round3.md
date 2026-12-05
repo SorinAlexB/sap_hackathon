@@ -38,3 +38,12 @@ The bot's clock measures round trips including the added delay, so its shot move
   loss lower, 7 of 9 cells significantly better after Benjamini–Hochberg: glut mixed +20.7%, competition mixed +16.1%,
   glut snipers +7.7%, default snipers +5.0%, competition snipers +4.4%, competition smart +2.3%, default smart +1.8%.
   No game without a store.
+
+## Task 2 — CMA-ES (separable, common random numbers, racing)
+
+25 generations × 12 candidates on competition, default, famine, spread, glut × mixed/smart/snipers at 500 ticks
+(`results/round3_cma.txt`). In-sample, the best generation beat the defaults by 0.09 loss. **Held-out gate** (seeds
+13000, maps bigzone/tinyshelves/drought/competition, 32 games × 12 cells), depletion added to both:
+best candidate: growth +1.5% but CVaR 0.09 → **reject** (2 of 12 cells better); CMA mean: growth +1.0%, CVaR 0.09 →
+**reject** (1 of 12). The in-sample gain was mostly selection luck (winner's curse); defaults kept. The optimiser stays
+available (`go run ./cmd/tune --opt cmaes`) and is used by the PSRO loop.

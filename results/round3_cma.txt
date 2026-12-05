@@ -23,3 +23,5 @@ gen  best-of-gen-loss  sigma   (loss vs defaults: negative = better)
  21  -0.0556 (defaults 0.0000)  0.065
  22  -0.0327 (defaults 0.0223)  0.064
  23  -0.0874 (defaults 0.0244)  0.064
+ 24  -0.0899 (defaults 0.0290)  0.064
+best (loss -0.0899 vs defaults on its generation's games) written to /tmp/cma.json; CMA mean to /tmp/cma.mean.json

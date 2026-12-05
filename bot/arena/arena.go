@@ -10,6 +10,7 @@ import (
 	"spicerush/agent"
 	"spicerush/agent/twinbot"
 	"spicerush/agent/zoo"
+	"spicerush/league"
 	"spicerush/sim"
 	"spicerush/twin"
 )
@@ -28,6 +29,7 @@ type Job struct {
 	Trace   bool            // record per-tick store state (PlayFull)
 	Memory  *twinbot.Memory // given to the candidate before the game
 	Out     *twinbot.Memory // receives the candidate's memory after the game
+	Sampler *league.Sampler // field "nash": opponents drawn from this equilibrium mix
 }
 
 // Row is one agent's result in one game.
@@ -111,6 +113,9 @@ func PlayFull(j Job) ([]Row, sim.Result) {
 			a, name = twinbot.New("alt", b, j.Seed*31+int64(k)), "alt"
 		case j.Field == "self":
 			a, name = twinbot.New("copy", j.A, j.Seed*31+int64(k)), "copy"
+		case j.Field == "nash" && j.Sampler != nil:
+			st := j.Sampler.Draw(rng)
+			a, name = st.Make(j.Seed*17+int64(k)), st.Name
 		case j.Field == "snipers":
 			name = sniperNames[(k-1)%len(sniperNames)]
 			a, _ = zoo.ByName(name, j.Seed*17+int64(k))
