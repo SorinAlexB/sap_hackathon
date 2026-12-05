@@ -114,3 +114,67 @@ func TestSelfPlay(t *testing.T) {
 		t.Errorf("dnq %d", dnq)
 	}
 }
+
+// The organisers' generator uses demandPerCustomer 1.66; the bot is told 1.5 and must adapt.
+func TestWrongAnnouncedDemand(t *testing.T) {
+	m := defaultMap(t)
+	truth := params(50)
+	truth.DPC = 1.66
+	told := params(50)
+	wins, dnq, _ := summary(t, "vs7econ T50 dpc1.66 told1.5", m, truth, 10, 7, func(int) agent.Agent { return zoo.NewEconomist() }, &told)
+	if wins < 9 || dnq != 0 {
+		t.Errorf("wins %d dnq %d", wins, dnq)
+	}
+}
+
+// Rivals that all wait and then bid hard at the end: we must never finish without a store.
+type lateHog struct {
+	round int
+	done  bool
+}
+
+func (h *lateHog) Name() string                         { return "latehog" }
+func (h *lateHog) OnLobby(agent.WorldView)              {}
+func (h *lateHog) OnTick(agent.TickView) []agent.Action { return nil }
+func (h *lateHog) OnAuction(v agent.AuctionView) ([]agent.Bid, []agent.Action) {
+	if len(v.Open) == 0 || v.Teams[v.Me].Stores >= 2 || v.Open[0].Leader == v.Me {
+		return nil, nil
+	}
+	r := v.Open[0]
+	if r.ID != h.round {
+		h.round, h.done = r.ID, false
+	}
+	if h.done || len(v.Remaining) > 5 || r.MsLeft > 400 {
+		return nil, nil
+	}
+	h.done = true
+	return []agent.Bid{{RoundID: r.ID, Amount: r.HighBid + 1 + v.Teams[v.Me].Cash/3}}, nil
+}
+
+func TestNoStoreGuard(t *testing.T) {
+	var m sim.MapSpec
+	m.Suppliers = defaultMap(t).Suppliers
+	for i := 0; i < 10; i++ {
+		m.Stores = append(m.Stores, struct {
+			Name  string `json:"name"`
+			Shelf int    `json:"shelf"`
+		}{"s", 300})
+	}
+	for z := 0; z < 5; z++ {
+		m.Zones = append(m.Zones, struct {
+			Name   string `json:"name"`
+			Pop    int    `json:"pop"`
+			Stores []int  `json:"stores"`
+		}{"z", 200, []int{2 * z, 2*z + 1}})
+	}
+	dnq := 0
+	for s := int64(1); s <= 200; s++ {
+		r, me := play(t, m, params(50), s, 7, func(int) agent.Agent { return &lateHog{round: -1} }, nil)
+		if r.DNQ[me] {
+			dnq++
+		}
+	}
+	if dnq != 0 {
+		t.Errorf("no-store rounds: %d of 200", dnq)
+	}
+}
