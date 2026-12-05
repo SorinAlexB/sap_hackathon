@@ -22,3 +22,9 @@
 - Implemented `CrowdQ` and `OverlapPenalty` anyway and gated them (16 games × 12 cells, 500 ticks): CrowdQ 1.2 reject
   (2 cells significantly worse), CrowdQ 1.5 reject, OverlapPenalty 0.25 / 0.5 reject; all raise the tail loss (CVaR).
   **Both stay off (defaults 0 / 1).**
+
+## Task 7 — network latency rehearsal
+
+`--chaos-latency MS --chaos-jitter MS` delay every request. Real server, 500 ticks, 150 ms ± 50 ms on every request,
+twin vs economist, sniper, latesniper: **1st, 5,855,485** vs 2,610,678; both bids accepted (no expired round), 500 plans.
+The bot's clock measures round trips including the added delay, so its shot moves earlier automatically.

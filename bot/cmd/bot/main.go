@@ -40,6 +40,8 @@ func main() {
 	logPath := flag.String("log", "", "JSONL decision/request log file")
 	memPath := flag.String("memory", "", "file with what earlier rounds learned: read at start, rewritten when the game ends")
 	chaosTimeout := flag.Float64("chaos-timeout", 0, "soak test: probability that a request gets no usable response")
+	chaosLatency := flag.Int("chaos-latency", 0, "rehearsal: extra milliseconds before every request (network latency)")
+	chaosJitter := flag.Int("chaos-jitter", 0, "rehearsal: plus up to this many random milliseconds")
 	chaosKill := flag.Duration("chaos-kill", 0, "soak test: mean time between forced SSE disconnects")
 	seed := flag.Int64("seed", time.Now().UnixNano(), "random seed for the auction Monte Carlo")
 	flag.Parse()
@@ -122,8 +124,9 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	c := live.NewClient(*server, *key)
-	if *chaosTimeout > 0 || *chaosKill > 0 {
+	if *chaosTimeout > 0 || *chaosKill > 0 || *chaosLatency > 0 || *chaosJitter > 0 {
 		c.Chaos = live.NewChaos(*chaosTimeout, *chaosKill, *seed)
+		c.Chaos.LatencyMs, c.Chaos.JitterMs = *chaosLatency, *chaosJitter
 		slog.Warn("chaos injection enabled", "timeout", *chaosTimeout, "kill", *chaosKill)
 	}
 	r := live.NewRunner(c, bot, live.Options{Ticks: *ticks, DPC: *dpc, K: *k, TickMs: *tickMs, Log: logf})

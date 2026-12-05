@@ -568,3 +568,19 @@ func TestFallbackFollowsTheTickSpeed(t *testing.T) {
 
 // handleOne delivers a single event the way the loop does (a batch of one).
 func (r *Runner) handleOne(ev Event) { r.handleBatch([]Event{ev}) }
+
+func TestChaosAddsLatency(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	defer srv.Close()
+	c := NewClient(srv.URL, "k")
+	start := time.Now()
+	c.SetPrice(context.Background(), 1, 5)
+	fast := time.Since(start)
+	c.Chaos = NewChaos(0, 0, 1)
+	c.Chaos.LatencyMs = 150
+	start = time.Now()
+	c.SetPrice(context.Background(), 1, 5)
+	if slow := time.Since(start); slow < 150*time.Millisecond || fast > 100*time.Millisecond {
+		t.Errorf("without latency %v, with 150 ms latency %v", fast, slow)
+	}
+}

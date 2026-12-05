@@ -74,6 +74,13 @@ func (c *Client) do(ctx context.Context, method, path string, body, out interfac
 
 func (c *Client) once(ctx context.Context, method, path string, body, out interface{}) error {
 	start := time.Now()
+	if d := c.Chaos.delay(); d > 0 {
+		select { // simulated one-way latency: the request leaves this much later
+		case <-time.After(d):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 	fail, after := c.Chaos.decide()
 	if fail && !after {
 		c.trace(method, path, 0, start, errInjected)
