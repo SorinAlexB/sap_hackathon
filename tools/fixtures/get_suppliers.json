@@ -1,0 +1,72 @@
+[
+  {
+    "activeTeams": null,
+    "capacityPerTick": 746,
+    "id": 1,
+    "name": "Amber Supply Cooperative",
+    "pricePerUnit": 23,
+    "productCategory": "PRODUCE",
+    "qualityTier": "STANDARD",
+    "usedCapacity": 0
+  },
+  {
+    "activeTeams": null,
+    "capacityPerTick": 593,
+    "id": 2,
+    "name": "Sandfire Spice Company",
+    "pricePerUnit": 18,
+    "productCategory": "PRODUCE",
+    "qualityTier": "STANDARD",
+    "usedCapacity": 0
+  },
+  {
+    "activeTeams": null,
+    "capacityPerTick": 724,
+    "id": 3,
+    "name": "Lantern Carriers",
+    "pricePerUnit": 22,
+    "productCategory": "PRODUCE",
+    "qualityTier": "STANDARD",
+    "usedCapacity": 0
+  },
+  {
+    "activeTeams": null,
+    "capacityPerTick": 621,
+    "id": 4,
+    "name": "Mirage Caravan",
+    "pricePerUnit": 19,
+    "productCategory": "PRODUCE",
+    "qualityTier": "STANDARD",
+    "usedCapacity": 0
+  },
+  {
+    "activeTeams": null,
+    "capacityPerTick": 757,
+    "id": 5,
+    "name": "Saltglass Supply Cooperative",
+    "pricePerUnit": 23,
+    "productCategory": "PRODUCE",
+    "qualityTier": "STANDARD",
+    "usedCapacity": 0
+  },
+  {
+    "activeTeams": null,
+    "capacityPerTick": 793,
+    "id": 6,
+    "name": "Dawnfire Caravan",
+    "pricePerUnit": 24,
+    "productCategory": "PRODUCE",
+    "qualityTier": "STANDARD",
+    "usedCapacity": 0
+  },
+  {
+    "activeTeams": null,
+    "capacityPerTick": 793,
+    "id": 7,
+    "name": "Frankincense Trade Combine",
+    "pricePerUnit": 24,
+    "productCategory": "PRODUCE",
+    "qualityTier": "STANDARD",
+    "usedCapacity": 0
+  }
+]

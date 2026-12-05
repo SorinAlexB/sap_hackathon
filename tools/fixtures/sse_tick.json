@@ -1,0 +1,22 @@
+{
+  "leaderboard": [
+    {
+      "balance": 0,
+      "classificationStatus": null,
+      "dsqReason": null,
+      "score": 0,
+      "teamName": "Team Alpha",
+      "totalRevenue": 0
+    },
+    {
+      "balance": 0,
+      "classificationStatus": null,
+      "dsqReason": null,
+      "score": 0,
+      "teamName": "Team Beta",
+      "totalRevenue": 0
+    }
+  ],
+  "phase": "LOBBY",
+  "tick": 0
+}

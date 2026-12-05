@@ -1,0 +1,14 @@
+{
+  "currentHighBid": 0,
+  "currentLeader": null,
+  "endsAtEpochMs": 1796465278742,
+  "restricted": false,
+  "roundId": 1,
+  "shelfCapacity": 440,
+  "status": "OPEN",
+  "storeName": "Gazelle Supply Counter",
+  "winOutcome": null,
+  "zoneNames": [
+    "Sandsong Ridge"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "stores": [
+    {
+      "inventory": [],
+      "rating": 3.0,
+      "shelfCapacity": 440,
+      "storeId": 15,
+      "storeName": "Gazelle Supply Counter",
+      "usedShelfSpace": 0
+    }
+  ]
+}

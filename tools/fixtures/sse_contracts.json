@@ -1,0 +1,16 @@
+{
+  "contracts": [
+    {
+      "contractId": 1,
+      "durationTicks": 5,
+      "endTick": 10,
+      "offeredPrice": 18,
+      "quantityPerTick": 10,
+      "startTick": 6,
+      "status": "ACTIVE",
+      "storeId": 15,
+      "supplierId": 2,
+      "supplierName": "Sandfire Spice Company"
+    }
+  ]
+}

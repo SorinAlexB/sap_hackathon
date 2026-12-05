@@ -1,0 +1,16 @@
+{
+  "financials": null,
+  "id": 15,
+  "inventory": [],
+  "name": "Gazelle Supply Counter",
+  "owner": "Team Alpha",
+  "pricing": [
+    {
+      "price": 1000,
+      "productCategory": "PRODUCE",
+      "qualityTier": "STANDARD"
+    }
+  ],
+  "rating": 3.0,
+  "shelfCapacity": 440
+}

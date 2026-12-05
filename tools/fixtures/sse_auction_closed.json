@@ -1,0 +1,14 @@
+{
+  "currentHighBid": 10,
+  "currentLeader": "Team Alpha",
+  "endsAtEpochMs": 1796465278742,
+  "restricted": false,
+  "roundId": 1,
+  "shelfCapacity": 440,
+  "status": "CLOSED",
+  "storeName": "Gazelle Supply Counter",
+  "winOutcome": "HIGH_BIDDER",
+  "zoneNames": [
+    "Sandsong Ridge"
+  ]
+}

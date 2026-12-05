@@ -1,0 +1,234 @@
+{
+  "zones": [
+    {
+      "population": 450,
+      "stores": [
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 10,
+          "storeName": "Ginger Salt Shop"
+        },
+        {
+          "ownerTeam": "Team Alpha",
+          "rating": 3.0,
+          "storeId": 15,
+          "storeName": "Gazelle Supply Counter"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 18,
+          "storeName": "Sandfire Exchange"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 24,
+          "storeName": "Malachite Salt Shop"
+        }
+      ],
+      "zoneId": 1,
+      "zoneName": "Sandsong Ridge"
+    },
+    {
+      "population": 350,
+      "stores": [
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 2,
+          "storeName": "Dustveil Trade Depot"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 8,
+          "storeName": "Cinder Night Market"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 16,
+          "storeName": "Heat Haze Provision House"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 24,
+          "storeName": "Malachite Salt Shop"
+        }
+      ],
+      "zoneId": 2,
+      "zoneName": "Flint Ridge"
+    },
+    {
+      "population": 400,
+      "stores": [
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 6,
+          "storeName": "Sunstone Trading Post"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 9,
+          "storeName": "White Cliff Caravan Market"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 20,
+          "storeName": "Badlands Spice Vault"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 21,
+          "storeName": "Mirage Trading Post"
+        }
+      ],
+      "zoneId": 3,
+      "zoneName": "Sandgrouse Basin"
+    },
+    {
+      "population": 390,
+      "stores": [
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 11,
+          "storeName": "Basalt Outfitter"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 17,
+          "storeName": "Mesquite Market Hall"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 20,
+          "storeName": "Badlands Spice Vault"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 22,
+          "storeName": "Mesa Salt Shop"
+        }
+      ],
+      "zoneId": 4,
+      "zoneName": "Sunflare Refuge"
+    },
+    {
+      "population": 290,
+      "stores": [
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 3,
+          "storeName": "Addax Dry Goods"
+        },
+        {
+          "ownerTeam": "Team Beta",
+          "rating": 2.96,
+          "storeId": 7,
+          "storeName": "Juniper Water Market"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 14,
+          "storeName": "Gazelle Water Market"
+        }
+      ],
+      "zoneId": 5,
+      "zoneName": "Hoopoe Ridge"
+    },
+    {
+      "population": 220,
+      "stores": [
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 3,
+          "storeName": "Addax Dry Goods"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 5,
+          "storeName": "Aloe Water Market"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 12,
+          "storeName": "Duneshade Trade Depot"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 19,
+          "storeName": "Creosote Dry Goods"
+        }
+      ],
+      "zoneId": 6,
+      "zoneName": "Aloe Refuge"
+    },
+    {
+      "population": 290,
+      "stores": [
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 1,
+          "storeName": "Goldsand Trading Post"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 4,
+          "storeName": "Sandgrouse Caravan Market"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 5,
+          "storeName": "Aloe Water Market"
+        }
+      ],
+      "zoneId": 7,
+      "zoneName": "Drywell Refuge"
+    },
+    {
+      "population": 290,
+      "stores": [
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 13,
+          "storeName": "Ashfall Waystation"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 19,
+          "storeName": "Creosote Dry Goods"
+        },
+        {
+          "ownerTeam": null,
+          "rating": 3.0,
+          "storeId": 23,
+          "storeName": "Gazelle Trading Post"
+        }
+      ],
+      "zoneId": 8,
+      "zoneName": "Suncrest Reach"
+    }
+  ]
+}
