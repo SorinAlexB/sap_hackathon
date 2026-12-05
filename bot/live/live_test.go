@@ -621,3 +621,34 @@ func TestUnknownStoreTriggersWorldRebuild(t *testing.T) {
 		t.Errorf("the round must be playable: %+v", v.Open)
 	}
 }
+
+// Live game 15: we won the first store at 33,937 and the next round opened 3 ms later. The bot
+// planned that round with the pre-auction 100,000 and no store, so its must-win shot spent the whole
+// balance and left nothing for stock. The closed event must update cash and owner at once, and a
+// balance poll sent before the close must not undo it.
+func TestClosedRoundAppliesAtOnce(t *testing.T) {
+	r := testRunner()
+	r.C = NewClient("http://127.0.0.1:1", "k") // the async refresh fails: only the event counts
+	r.ctx, r.msgs = context.Background(), make(chan func(), 16)
+	r.phase, r.rebuilt = "AUCTION", true
+	r.cash = []int64{100000, 100000}
+	r.owner = []int{-1, -1, -1}
+	pollSent := time.Now()
+	now := pollSent.Add(10 * time.Millisecond)
+	r.onAuctionEvent(&AuctionEvent{RoundID: 129, StoreName: "s10", Status: "CLOSED", WinOutcome: "HIGH_BIDDER",
+		CurrentLeader: "B", CurrentHighBid: 33937}, now)
+	v := r.auctionView()
+	if v.Teams[1].Cash != 66063 || v.Teams[1].Stores != 1 || r.owner[0] != 1 {
+		t.Fatalf("result not applied: cash %d stores %d", v.Teams[1].Cash, v.Teams[1].Stores)
+	}
+	if !pollSent.Before(r.closedAt) {
+		t.Errorf("a balance poll sent before the close must count as stale")
+	}
+}
+
+func TestInsufficientFundsMessageGivesBalance(t *testing.T) {
+	m := haveRe.FindStringSubmatch("HTTP 400 INSUFFICIENT_FUNDS Insufficient balance: have 66063, bid 68144")
+	if m == nil || m[1] != "66063" {
+		t.Fatalf("%v", m)
+	}
+}

@@ -46,6 +46,9 @@ type Decider struct {
 	P   Params
 	rng *rand.Rand
 
+	planCash   int64 // our cash and store count when the current round was planned
+	planStores int
+
 	rho     float64
 	seen    int             // closed rounds already folded into rho
 	refAt   map[int]float64 // store -> reference price when its round opened
@@ -338,6 +341,7 @@ func (d *Decider) laterOutlook(v agent.AuctionView, profit, ref map[int]float64,
 func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 	d.plan = roundPlan{valid: true}
 	me := v.Teams[v.Me]
+	d.planCash, d.planStores = me.Cash, me.Stores
 	openSlots := v.P.MaxStoresPerTeam - me.Stores
 	if openSlots <= 0 {
 		return
@@ -519,6 +523,8 @@ func (d *Decider) OnAuction(v agent.AuctionView) []agent.Bid {
 		}
 		d.round, d.tries, d.lastBid = r.ID, 0, 1<<30
 		d.prepare(v, r)
+	} else if me := v.Teams[v.Me]; me.Cash != d.planCash || me.Stores != d.planStores {
+		d.prepare(v, r) // our cash or store count changed (a late result or correction): re-plan the round
 	}
 	d.observeShot(v, r)
 	pl := d.plan

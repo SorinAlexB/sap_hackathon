@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"regexp"
 	"runtime/pprof"
 	"sort"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -78,6 +80,7 @@ type Runner struct {
 	lbInFlight                       bool
 	beat                             atomic.Int64 // unix ms of the main loop's last iteration
 	rebuilt                          bool         // the world was re-read when the auction started
+	closedAt                         time.Time    // when the last auction round closed (older balance polls are stale)
 	lastTickAt                       time.Time
 	tickGap                          time.Duration // smoothed time between tick events
 	supInFlight                      bool
@@ -568,11 +571,13 @@ func (r *Runner) onTimer(now time.Time) {
 		}
 		if now.Sub(r.lastLB) >= 500*time.Millisecond && !r.lbInFlight {
 			r.lastLB, r.lbInFlight = now, true
+			issued := now
 			go func() {
 				lb, err := r.C.Leaderboard(r.ctx)
 				r.post(func() {
 					r.lbInFlight = false
-					if err == nil {
+					// a poll sent before a round closed would undo the price we just deducted
+					if err == nil && !issued.Before(r.closedAt) {
 						r.applyLeaderboard(lb)
 					}
 				})
@@ -623,6 +628,15 @@ func (r *Runner) onAuctionEvent(a *AuctionEvent, now time.Time) {
 	}
 	delete(r.openEv, a.RoundID)
 	prev := append([]int64(nil), r.cash...)
+	r.closedAt = now
+	if a.WinOutcome == "HIGH_BIDDER" {
+		// apply the result now: the next round opens within milliseconds, and planning it with the
+		// pre-auction cash and store count once spent the whole balance and left nothing for stock
+		if w := r.teamOf(a.CurrentLeader); w >= 0 {
+			r.owner[i] = w
+			r.cash[w] -= a.CurrentHighBid
+		}
+	}
 	go func() {
 		st, e1 := r.C.GameState(r.ctx)
 		lb, e2 := r.C.Leaderboard(r.ctx)
@@ -677,6 +691,12 @@ func (r *Runner) auctionView() agent.AuctionView {
 }
 
 func (r *Runner) auctionSlice() {
+	nowMs := r.Clock.ServerNowMs()
+	for _, a := range r.openEv {
+		if a.EndsAtEpochMs <= nowMs && nowMs-a.EndsAtEpochMs < 1500 {
+			return // a round has ended but its result has not arrived: do not plan on stale balances
+		}
+	}
 	bids, acts := r.Bot.OnAuction(r.auctionView())
 	for _, b := range bids {
 		select {
@@ -689,6 +709,8 @@ func (r *Runner) auctionSlice() {
 		r.runActions(0, acts)
 	}
 }
+
+var haveRe = regexp.MustCompile(`INSUFFICIENT_FUNDS.*have (\d+)`)
 
 // bidLoop is the only sender of bids: the 500 ms cooldown applies to the whole team.
 func (r *Runner) bidLoop(ctx context.Context) {
@@ -711,6 +733,12 @@ func (r *Runner) bidLoop(ctx context.Context) {
 			f := map[string]interface{}{"round": b.RoundID, "amount": b.Amount}
 			if err != nil {
 				f["err"] = err.Error()
+				if m := haveRe.FindStringSubmatch(err.Error()); m != nil {
+					// the server told us our real balance: trust it over our copy
+					if have, e := strconv.ParseInt(m[1], 10, 64); e == nil {
+						r.post(func() { r.cash[r.me] = have })
+					}
+				}
 			}
 			r.logf("bid_sent", f)
 		}
