@@ -49,15 +49,53 @@ func restock(v agent.TickView, m agent.OwnStore, price int64, buffer, fill float
 		chosen = append(chosen, i)
 	}
 	share := (need + len(chosen) - 1) / len(chosen)
-	for _, i := range chosen {
+	perTick := 0.0
+	qty := make([]int, len(chosen))
+	for k, i := range chosen {
 		q := share
 		if free := v.Suppliers[i].Cap - v.Suppliers[i].Used; q > free {
 			q = free
 		}
+		if q < 0 {
+			q = 0
+		}
+		qty[k] = q
+		perTick += float64(q) * float64(v.Suppliers[i].Price+bump)
+	}
+	// the full cost is charged up front: shorten the contract, then shrink it, to fit the cash
+	budget := 0.9 * float64(v.Teams[v.Me].Cash)
+	if perTick <= 0 {
+		return nil
+	}
+	for dur > 2 && perTick*float64(dur) > budget {
+		dur--
+	}
+	scale := 1.0
+	if perTick*float64(dur) > budget {
+		scale = budget / (perTick * float64(dur))
+	}
+	for k, i := range chosen {
+		q := int(float64(qty[k]) * scale)
 		if q < 1 {
 			continue
 		}
 		out = append(out, agent.Action{Kind: agent.Submit, Store: m.ID, Supplier: i, Qty: q, Price: v.Suppliers[i].Price + bump, Dur: dur})
+	}
+	return out
+}
+
+// econTick is the Economist's pricing and restocking with a cash-aware contract length.
+func econTick(v agent.TickView) []agent.Action {
+	var out []agent.Action
+	R := v.R()
+	price := agent.StaticPrice(R, float64(v.MinListPrice())*1.25)
+	for _, m := range v.Mine {
+		p := price
+		if m.Stock == 0 && v.Tick < 2 {
+			p = agent.ParkPrice(R)
+		}
+		out = append(out, setPrice(m, p)...)
+		out = append(out, restock(v, m, price, 1.1, 1, 0, 1)...)
 	}
 	return out
 }
@@ -149,7 +187,8 @@ func NewSniper(seed int64) *Sniper {
 	e.Frac = jit(rng, 0.4, 0.15)
 	return &Sniper{Economist: e, round: -1, snipeMs: int(jit(rng, 1500, 0.15))}
 }
-func (s *Sniper) Name() string { return "sniper" }
+func (s *Sniper) Name() string                           { return "sniper" }
+func (s *Sniper) OnTick(v agent.TickView) []agent.Action { return econTick(v) }
 func (s *Sniper) OnAuction(v agent.AuctionView) ([]agent.Bid, []agent.Action) {
 	if len(v.Open) == 0 {
 		return nil, nil
@@ -256,7 +295,8 @@ func NewManiac(seed int64) *Maniac {
 	rng := rand.New(rand.NewSource(seed))
 	return &Maniac{Economist: NewEconomist(), frac: jit(rng, 0.45, 0.15), round: -1}
 }
-func (m *Maniac) Name() string { return "maniac" }
+func (m *Maniac) Name() string                           { return "maniac" }
+func (m *Maniac) OnTick(v agent.TickView) []agent.Action { return econTick(v) }
 func (m *Maniac) OnAuction(v agent.AuctionView) ([]agent.Bid, []agent.Action) {
 	if len(v.Open) == 0 {
 		return nil, nil
@@ -349,7 +389,8 @@ func NewTierUrgency(seed int64) *TierUrgency {
 	rng := rand.New(rand.NewSource(seed))
 	return &TierUrgency{Economist: NewEconomist(), f0: jit(rng, 0.4, 0.15), fmax: jit(rng, 0.9, 0.1), round: -1}
 }
-func (t *TierUrgency) Name() string { return "tierurgency" }
+func (t *TierUrgency) Name() string                           { return "tierurgency" }
+func (t *TierUrgency) OnTick(v agent.TickView) []agent.Action { return econTick(v) }
 
 func effCustomers(v agent.WorldView, s int) float64 {
 	share := math.Min(1, float64(len(v.Teams)*v.P.MaxStoresPerTeam)/float64(len(v.Stores)))

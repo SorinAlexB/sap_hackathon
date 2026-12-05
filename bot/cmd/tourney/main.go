@@ -1,0 +1,228 @@
+// Command tourney runs simulator tournaments and writes one CSV row per agent per game.
+//
+//	go run ./cmd/tourney --maps ../maps --fields mixed,smart,self --games 20 --ticks 50,300 --dpc 1.5,1.66 --out results.csv
+//	go run ./cmd/tourney --maps ../maps --compare alt.json ...   # paired A/B on identical seeds and seats
+//
+// --params FILE sets the candidate (default twinbot.DefaultParams). Maps are the JSON files written by
+// tools/mapgen.py. Games run in parallel; the summary at the end is per (map, field, ticks).
+package main
+
+import (
+	"encoding/csv"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+
+	"spicerush/agent/twinbot"
+	"spicerush/arena"
+	"spicerush/sim"
+)
+
+func loadParams(path string) twinbot.Params {
+	p := twinbot.DefaultParams()
+	if path == "" {
+		return p
+	}
+	b, err := os.ReadFile(path)
+	if err == nil {
+		err = json.Unmarshal(b, &p)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "params:", err)
+		os.Exit(1)
+	}
+	return p
+}
+
+func floats(s string) []float64 {
+	var out []float64
+	for _, x := range strings.Split(s, ",") {
+		f, _ := strconv.ParseFloat(strings.TrimSpace(x), 64)
+		out = append(out, f)
+	}
+	return out
+}
+
+func main() {
+	maps := flag.String("maps", "", "directory with map .json files (tools/mapgen.py)")
+	only := flag.String("only", "", "comma-separated map names to use (default: all)")
+	fields := flag.String("fields", "mixed,smart", "mixed,smart,self")
+	games := flag.Int("games", 10, "games per (map, field, ticks, dpc)")
+	ticks := flag.String("ticks", "50,300", "PLAYING ticks, comma separated")
+	dpcs := flag.String("dpc", "1.5", "true demandPerCustomer values, comma separated")
+	tell := flag.Float64("tell-dpc", 0, "announce this demandPerCustomer to agents instead of the truth (0 = truth)")
+	seed := flag.Int64("seed", 1, "first seed")
+	params := flag.String("params", "", "candidate twinbot.Params JSON")
+	compare := flag.String("compare", "", "alternative twinbot.Params JSON: paired A/B on identical seeds")
+	out := flag.String("out", "results.csv", "CSV output")
+	traceOut := flag.String("trace", "", "also write the first game's per-tick store trace to this CSV (for tools/charts.py)")
+	flag.Parse()
+
+	files, _ := filepath.Glob(filepath.Join(*maps, "*.json"))
+	keep := map[string]bool{}
+	for _, n := range strings.Split(*only, ",") {
+		if n != "" {
+			keep[n] = true
+		}
+	}
+	var specs []sim.MapSpec
+	for _, f := range files {
+		m, err := sim.LoadMap(f)
+		if err != nil || len(m.Stores) == 0 {
+			continue
+		}
+		if len(keep) == 0 || keep[m.Name] {
+			specs = append(specs, m)
+		}
+	}
+	if len(specs) == 0 {
+		fmt.Fprintln(os.Stderr, "no maps found; run: python3 tools/mapgen.py --all --out maps")
+		os.Exit(2)
+	}
+	A := loadParams(*params)
+	var B *twinbot.Params
+	if *compare != "" {
+		b := loadParams(*compare)
+		B = &b
+	}
+	var jobs []arena.Job
+	for _, m := range specs {
+		for _, f := range strings.Split(*fields, ",") {
+			for _, t := range floats(*ticks) {
+				for _, d := range floats(*dpcs) {
+					for g := 0; g < *games; g++ {
+						jobs = append(jobs, arena.Job{Map: m, Field: f, Ticks: int(t), DPC: d, TellDPC: *tell, Seed: *seed + int64(g), A: A, B: B})
+					}
+				}
+			}
+		}
+	}
+	if *traceOut != "" && len(jobs) > 0 {
+		j := jobs[0]
+		j.Trace = true
+		rows, res := arena.PlayFull(j)
+		tf, err := os.Create(*traceOut)
+		if err == nil {
+			tw := csv.NewWriter(tf)
+			tw.Write([]string{"tick", "store", "owner", "agent", "stock", "sold", "demanded", "price", "rating"})
+			for _, t := range res.Trace {
+				tw.Write([]string{strconv.Itoa(t.Tick), strconv.Itoa(t.Store), strconv.Itoa(t.Owner), rows[t.Owner].Agent, strconv.Itoa(t.Stock),
+					strconv.Itoa(t.Sold), strconv.Itoa(t.Demanded), strconv.FormatInt(t.Price, 10), fmt.Sprintf("%.6f", t.Rating)})
+			}
+			tw.Flush()
+			tf.Close()
+		}
+	}
+	type result struct {
+		job  arena.Job
+		a, b []arena.Row
+	}
+	results := make([]result, len(jobs))
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, runtime.NumCPU())
+	for i, j := range jobs {
+		wg.Add(1)
+		go func(i int, j arena.Job) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			results[i].job = j
+			if *compare != "" && j.Field != "self" {
+				// same seed, same seats: only the candidate's parameters differ
+				results[i].a = arena.Play(j)
+				jb := j
+				jb.A = *B
+				results[i].b = arena.Play(jb)
+			} else {
+				results[i].a = arena.Play(j)
+			}
+		}(i, j)
+	}
+	wg.Wait()
+
+	f, err := os.Create(*out)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	w := csv.NewWriter(f)
+	w.Write([]string{"map", "field", "ticks", "dpc", "seed", "variant", "agent", "seat", "net_worth", "rank", "stores", "auction_spend", "stockout_ticks", "lost_units", "units_sold", "dnq"})
+	emit := func(variant string, rows []arena.Row) {
+		for _, r := range rows {
+			w.Write([]string{r.Map, r.Field, strconv.Itoa(r.Ticks), fmt.Sprint(r.DPC), strconv.FormatInt(r.Seed, 10), variant, r.Agent, strconv.Itoa(r.Seat),
+				strconv.FormatInt(r.NetWorth, 10), strconv.Itoa(r.Rank), strconv.Itoa(r.Stores), strconv.FormatInt(r.Spend, 10),
+				strconv.Itoa(r.Stockout), strconv.Itoa(r.Lost), strconv.Itoa(r.Sold), strconv.FormatBool(r.DNQ)})
+		}
+	}
+	type agg struct {
+		n, wins, dnq int
+		rank, ratio  []float64
+		diff         []float64
+		dnqB         int
+	}
+	sum := map[string]*agg{}
+	var keys []string
+	for _, r := range results {
+		emit("A", r.a)
+		if r.b != nil {
+			emit("B", r.b)
+		}
+		key := fmt.Sprintf("%-12s %-6s T=%-5d dpc=%.2f", r.job.Map.Name, r.job.Field, r.job.Ticks, r.job.DPC)
+		s := sum[key]
+		if s == nil {
+			s = &agg{}
+			sum[key] = s
+			keys = append(keys, key)
+		}
+		c, ok := arena.Candidate(r.a, "cand")
+		if !ok {
+			continue
+		}
+		s.n++
+		s.rank = append(s.rank, float64(c.Rank))
+		s.ratio = append(s.ratio, arena.Score(c))
+		if c.Rank == 1 {
+			s.wins++
+		}
+		if c.DNQ {
+			s.dnq++
+		}
+		if r.b != nil {
+			if cb, ok := arena.Candidate(r.b, "cand"); ok {
+				s.diff = append(s.diff, float64(cb.NetWorth-c.NetWorth)/float64(max64(1, c.NetWorth)))
+				if cb.DNQ {
+					s.dnqB++
+				}
+			}
+		}
+	}
+	w.Flush()
+	f.Close()
+	sort.Strings(keys)
+	for _, k := range keys {
+		s := sum[k]
+		mr, _, _ := arena.Bootstrap(s.rank, 1, 1)
+		mq, _, _ := arena.Bootstrap(s.ratio, 1, 1)
+		line := fmt.Sprintf("%s  games %3d  wins %3d  mean rank %5.2f  worth/best-rival %5.2f  DNQ %d", k, s.n, s.wins, mr, mq, s.dnq)
+		if len(s.diff) > 0 {
+			m, lo, hi := arena.Bootstrap(s.diff, 4000, 1)
+			line += fmt.Sprintf("  | B vs A: %+.1f%% [%+.1f%%, %+.1f%%] DNQ(B) %d", 100*m, 100*lo, 100*hi, s.dnqB)
+		}
+		fmt.Println(line)
+	}
+	fmt.Println("rows written to", *out)
+}
+
+func max64(a, b int64) int64 {
+	if a > b {
+		return a
+	}
+	return b
+}

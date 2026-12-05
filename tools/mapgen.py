@@ -109,6 +109,7 @@ TEAMS = {"default": 8, "competition": 20, "drought": 8, "famine": 8, "glut": 16,
 def write(m, out):
     os.makedirs(out, exist_ok=True)
     name = m["name"]
+    m.setdefault("teams", TEAMS.get(name, max(2, len(m["stores"]) // 3)))
     json.dump(m, open(os.path.join(out, name + ".json"), "w"), indent=1)
     with zipfile.ZipFile(os.path.join(out, name + ".zip"), "w") as z:
         z.writestr("map.yaml", f"name: {name}\ndescription: generated test map {name}\n")

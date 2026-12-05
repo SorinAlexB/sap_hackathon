@@ -14,6 +14,7 @@ import (
 // MapSpec is a map as emitted by tools/mapgen.py.
 type MapSpec struct {
 	Name   string `json:"name"`
+	Teams  int    `json:"teams"` // intended number of teams; 0 = stores/3
 	Stores []struct {
 		Name  string `json:"name"`
 		Shelf int    `json:"shelf"`
