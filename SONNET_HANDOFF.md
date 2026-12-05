@@ -129,6 +129,15 @@ Full log: `results/round2.md`. In short, for the announced format (always 500 ti
 - Live: 20 teams on the 60-store map, 500 ticks: 2nd of 20 (2.8% behind 1st), 0 stalls, 0 rejections; cross-check at
   500 ticks identical on all 499 ticks.
 
+## 5c. Round 3 / v3 (plan `docs/superpowers/plans/2026-12-05-spicerush-bot-round3.md`, log `results/round3.md`)
+
+- New tools: `bot/eval` (loss = growth + hinge vs best rival + CVaR, bootstrap p-values, Benjamini–Hochberg, power,
+  adoption gate; `tourney --compare` prints `VERDICT`), `cmd/tune --opt cmaes` (separable CMA-ES, common random numbers,
+  racing), `bot/league` + `cmd/league` (empirical game, Nash by fictitious play, PSRO; field `nash`), `--chaos-latency`.
+- Adopted: rival-budget depletion (+5.1%, 7/9 cells). Rejected by the gate: CrowdQ, OverlapPenalty, PacingRate, CMA-ES
+  and PSRO parameter sets (better growth, worse tail or a lost store).
+- v3 live, 20 teams, 60 stores, 500 ticks: 1st with 6.89M vs 3.32M. Zip: `dist/spicerush-bot-v3.zip`.
+
 ## 6. Rules for the next person
 
 - Do not edit `bot/twin/`, `bot/agent/{auction,pricing,supply,estimator,twinbot}/` or `bot/agent/api.go` unless you are Opus; write the problem under section 7 with a failing test or a log excerpt.

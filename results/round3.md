@@ -67,3 +67,14 @@ available (`go run ./cmd/tune --opt cmaes`) and is used by the PSRO loop.
 - Lesson: the bot is exploitable by more aggressive copies of itself, but every such variant buys it with a much worse
   tail and a non-zero risk of ending without a store against strong fields. In famine against the Nash mix even the
   defaults miss a store in 4/16 games (8 strong teams, 6 stores: structural).
+
+## Task 8 — final gate (v3 = v2 + rival-budget depletion)
+
+- v3 vs v2, paired, 500 ticks, fresh seeds 17000, 9 maps × mixed/smart/snipers, 16 games each: loss **0.011 vs 0.146**;
+  v2 significantly worse on competition mixed (−9.9%) and smart (−2.2%). v3 wins: mixed 136/144, smart 139/144,
+  snipers 138/144; **0 games without a store**. At 50 and 1800 ticks: 98–107 wins of 108 per field, 0 without a store.
+- Live: cross-check at 500 ticks identical on all 499 ticks (8 teams); soak 5/5 clean, 1st in all 5;
+  **20 teams on the 60-store map, 500 ticks: 1st with 6,888,382** vs 3,324,567 (v2-era bot: 2nd, 4.34M);
+  0 stalls, 0 rejected requests.
+- Shipped: `dist/spicerush-bot-v3.zip` (builds on the original base repo); in-depth PDF
+  `docs/SpiceRush_Bot_Logic_and_Math_v3.pdf` (v2's kept as `_v2.pdf`).

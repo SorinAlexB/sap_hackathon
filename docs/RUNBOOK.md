@@ -117,6 +117,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@25 PATH=/opt/homebrew/opt/openjdk@25/
 cd game-server && mvn spring-boot:run "-Dspring-boot.run.profiles=local"      # http://localhost:8080, admin secret changeme-local
 python3 tools/liverun.py --bots twin,economist,sniper,maniac --ticks 50 --tick-ms 1000 --round-seconds 2
 python3 tools/soak.py --games 5          # fault injection: timeouts and stream drops
+python3 tools/liverun.py --bots twin,economist,sniper --ticks 500 --extra "--chaos-latency 150 --chaos-jitter 50"   # slow network
 python3 tools/crosscheck.py --games 1    # twin vs the real server, tick by tick
 ```
 

@@ -8,7 +8,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether)
 
 GREEN, SAND, DARK, GREY, ORANGE = HexColor("#2f5d3f"), HexColor("#f3ede0"), HexColor("#1f2a24"), HexColor("#6b6b6b"), HexColor("#c8873a")
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "SpiceRush_Bot_Logic_and_Math.pdf")
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "SpiceRush_Bot_Logic_and_Math_v3.pdf")
 
 ss = getSampleStyleSheet()
 H1 = ParagraphStyle("H1", parent=ss["Heading1"], textColor=GREEN, fontSize=17, spaceAfter=6, spaceBefore=4)
@@ -38,16 +38,37 @@ def table(rows, widths, head=True):
 
 def footer(c, d):
     c.saveState(); c.setFont("Helvetica", 7.5); c.setFillColor(GREY)
-    c.drawString(18 * mm, 10 * mm, "SpiceRush bot · logic, strategy, maths and statistics")
+    c.drawString(18 * mm, 10 * mm, "SpiceRush bot v3 · logic, strategy, maths and statistics")
     c.drawRightString(A4[0] - 18 * mm, 10 * mm, f"page {d.page}")
     c.restoreState()
 
 
 s = []
-s += [p("SpiceRush bot: logic, strategy, maths and statistics", H1),
+s += [p("SpiceRush bot v3: logic, strategy, maths and statistics", H1),
       p("How the bot decides, why each decision is right for this game, and how every claim was tested. "
         "Symbols: <i>T</i> playing ticks (500 in the competition), <i>R</i> reservation price, <i>c</i> cost per "
         "delivered unit, <i>p</i> selling price, <i>r</i> store rating, <i>d</i> contract length.", SM),
+      p("What is new in v3 (compared with v2)", H2),
+      table([["Area", "v2", "v3", "Evidence"],
+             ["Auction opportunity cost", "later stores priced at rho x ref, capped by the richest rival's cash",
+              "each simulated rival purchase spends that rival's cash (budget depletion)",
+              "+5.1% net worth; 7 of 9 cells significantly better (64 paired games each)"],
+             ["How a change is judged", "bootstrap interval per cell, adoption rule by hand",
+              "one loss: growth + hinge vs best rival + CVaR tail; Benjamini-Hochberg; power-sized samples",
+              "catches lucky results: e.g. CMA-ES and PSRO winners rejected on held-out data"],
+             ["Parameter search", "random search + successive halving", "separable CMA-ES, common random numbers, racing",
+              "in-sample gains failed the held-out gate (winner's curse): defaults kept"],
+             ["Robustness to strong teams", "tested against our own bots",
+              "empirical game + Nash (fictitious play) + 3 PSRO iterations",
+              "bot is a pure equilibrium of the original pool; aggressive variants beat copies of it but fail the tail gate"],
+             ["Network", "localhost only", "rehearsed at 150 +- 50 ms latency", "1st, all bids landed"],
+             ["Rejected after testing", "-", "portfolio penalties, budget pacing",
+              "worse tails / -12 to -15% against late snipers"]],
+            [30 * mm, 40 * mm, 54 * mm, 50 * mm]),
+      Spacer(1, 4),
+      p("v3 versus v2 on identical seeds (500 ticks, 9 maps, 3 opponent fields, 432 paired games): loss 0.011 vs 0.146; "
+        "v2 significantly worse on the competition-sized map (-9.9% mixed, -2.2% smart); mean net worth higher in every "
+        "field; no game without a store.", SM),
       p("1. The core idea: an exact model of the game", H2),
       p("The server's source code defines every rule as arithmetic. The bot contains a line-by-line copy of that "
         "arithmetic (the <b>digital twin</b>, <font face='Courier'>bot/twin</font>): customers, demand, deliveries, "
@@ -112,10 +133,13 @@ s += [p("4. Auction: winning stores at the right price", H1),
         "hard the field actually bids."),
       p("4.3 Ceiling: value minus the opportunity cost of waiting (Monte Carlo)", H2),
       f("ceiling_s = min( Pi_s - E[ best later surplus ],  cash - working-capital reserve )\n"
-        "E[...] estimated over 48 random orders of the remaining stores, later stores priced at rho * ref"),
+        "E[...] estimated over 48 random orders of the remaining stores, later stores priced at rho * ref\n"
+        "rival depletion: in each sampled future the richest rival with a free slot sets the price and pays it,\n"
+        "                 so later stores get cheaper as rivals run out of cash"),
       why("buying a store uses one of only two slots. Paying more than the surplus we could get from a later store is "
           "a loss even if the store is profitable. The auction order is unpredictable (a hash-set order in the server), "
-          "so it is sampled rather than assumed."),
+          "so it is sampled rather than assumed. Modelling rivals' budgets being spent (budget-constrained sequential "
+          "auction theory: the opportunity cost of spending now) was worth +5.1% net worth, significant in 7 of 9 cells."),
       p("4.4 Execution: one late shot plus a learned margin", H2),
       f("shot time  : MsLeft <= SafeMs + 100 ms     SafeMs = p99 round-trip + 150 ms (+250 ms until 3 rounds seen)\n"
         "bid        = min( ceiling, 1 + richest rival cash, highBid + 1 + cover )\n"
@@ -214,28 +238,52 @@ s += [p("8. How it was tested: statistics and validation", H1),
       p("Opponent parameters are jittered +-15% per seed so tuning cannot overfit one fixed rival; seats are shuffled "
         "per seed. Maps come from a generator that follows the organisers' own settings (stores, population, drills, "
         "shelves), plus stress maps: drought, store famine, tiny shelves, one cheap drill, one big zone, 1-zone duel."),
-      p("8.4 Tuning: random search with successive halving", H2),
-      f("64 random configurations x 16 games -> keep best 25% -> double the games -> repeat 3 times\n"
-        "score = mean over games of log( networth_config / networth_defaults )    (same game, paired)\n"
-        "any game without a store disqualifies the configuration; defaults are always configuration 0"),
-      p("A first objective (net worth relative to the best rival) was rejected: it rewarded starving rivals on "
-        "low-supply maps, and its pick was 13.6% worse on held-out maps. Every tuned result is re-checked on held-out "
-        "seeds and maps before adoption. At 500 ticks the tuner found nothing better than the experiment-backed defaults."),
-      p("8.5 Real-server validation", H2),
+      p("8.4 The loss function: what \"better\" means", H2),
+      p("Parameters are judged by one loss that matches how the competition ranks teams (lower is better), computed on "
+        "paired games against the current defaults:"),
+      f("L = - mean( log(W / W_default) )                       growth (Kelly / log-utility)\n"
+        "    + 1.0 * mean( max(0, 1 - clip(W / W_bestRival, 0.5, 2)) )   hinge: losing to the best rival\n"
+        "    + 0.5 * CVaR_10%( -log(W / W_default) )             tail risk: mean of the worst 10% of games\n"
+        "    + infinity if any game ends without a store          hard constraint"),
+      p("Growth alone rewards average wealth; the hinge rewards rank (what the competition scores); CVaR penalises "
+        "fragile settings that win on average but collapse in some games, which matters when only three rounds count. "
+        "The ratio is clipped so degenerate maps cannot dominate."),
+      p("8.5 Statistics gate, power and false discoveries", H2),
+      f("p-value  : paired bootstrap, two-sided            power: n = ((z_0.975 + z_0.8) * sd / effect)^2\n"
+        "measured sd of paired differences = 2.85%  ->  64 games per cell for a 1% effect, 16 for 2%\n"
+        "Benjamini-Hochberg at FDR 10% across all cells of a test before any cell counts as significant"),
+      p("About 30 comparisons were run per round; without false-discovery control several would look significant by "
+        "luck. A change is adopted only if no cell is significantly worse after correction, enough cells are "
+        "significantly better, and no game ends without a store."),
+      p("8.6 Optimisers: separable CMA-ES with common random numbers", H2),
+      p("A diagonal-covariance evolution strategy searches 15 parameters scaled to [0, 1]. Every candidate of a "
+        "generation plays the same games (common random numbers), and candidates race: all play 8 games, the better "
+        "half 16 more. Its best in-sample result (0.09 loss better) failed the held-out gate (better growth, worse tail): "
+        "the classic winner's curse, which is why nothing is adopted without held-out validation."),
+      p("8.7 Game theory: empirical game and PSRO", H2),
+      p("To check robustness against strong unknown teams rather than our own test bots, the bot and 12 other strategies "
+        "were played against fields of each other to build a payoff table; its Nash equilibrium was computed by "
+        "fictitious play (Policy Space Response Oracles, empirical game-theoretic analysis). Result: within that pool "
+        "the bot is a pure equilibrium (nothing beats a field of it). Three PSRO iterations then searched for variants "
+        "that beat fields of the bot; they exist (+56%, +34%, +13%, shrinking: converging), but all of them pay with a "
+        "much worse tail or a risk of ending without a store against the general field, so the gate kept the defaults."),
+      p("8.8 Real-server validation", H2),
       table([["Check", "What it proves", "Result"],
              ["Fact verification", "The rules the strategy exploits hold on the real server", "all hold (e.g. refund 288 exactly)"],
              ["Replay cross-check", "Simulator = server, tick by tick", "identical in 6 games, up to 500 ticks"],
-             ["Fault injection (soak)", "Survives timeouts (applied but unseen), dropped streams, restarts", "35+ games clean"],
-             ["Full-scale game", "20 teams, 60 stores, 500 ticks", "2nd of 20, 0 stalls, 0 rejections"]],
+             ["Fault injection (soak)", "Survives timeouts (applied but unseen), dropped streams, restarts", "45+ games clean"],
+             ["Network latency", "Last-moment bids still land with 150 +- 50 ms on every request", "1st, all bids accepted"],
+             ["Full-scale game", "20 teams, 60 stores, 500 ticks", "top 2 of 20, 0 stalls, 0 rejections"]],
             [38 * mm, 80 * mm, 56 * mm]),
       p("9. Results at the competition format (500 ticks, fresh seeds)", H2),
-      table([["Opponent field", "Wins", "Games without a store"],
-             ["mixed", "102 / 108  (94%)", "0"], ["smart", "105 / 108  (97%)", "0"],
-             ["late snipers", "101 / 108  (94%)", "0"]], [60 * mm, 60 * mm, 54 * mm]),
+      table([["Opponent field", "Wins (v3)", "Games without a store"],
+             ["mixed", "136 / 144  (94%)", "0"], ["smart", "139 / 144  (97%)", "0"],
+             ["late snipers", "138 / 144  (96%)", "0"]], [60 * mm, 60 * mm, 54 * mm]),
       p("Measured contributions: rating-aware pricing +5.9%, cancel one tick early +5.3%, long contracts +3.8%, "
         "contested-drill overbid +17% (where it applies), learning between rounds up to +17%, shortage easing up to "
-        "+47% (store famine). Known limit: the parallel auction mode is not implemented.", SM)]
+        "+47% (store famine), rival-budget depletion +5.1%. Tested and rejected by the gate: portfolio penalties, budget "
+        "pacing, CMA-ES and PSRO parameter sets. Known limit: the parallel auction mode is not implemented.", SM)]
 
 SimpleDocTemplate(OUT, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=16 * mm,
-                  title="SpiceRush bot: logic, strategy, maths and statistics").build(s, onFirstPage=footer, onLaterPages=footer)
+                  title="SpiceRush bot v3: logic, strategy, maths and statistics").build(s, onFirstPage=footer, onLaterPages=footer)
 print("written", OUT)

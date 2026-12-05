@@ -240,10 +240,10 @@ for t in ("Auction overpaying: scarce-store wins 0-2 -> 2-15 of 16",
 c.setFillColor(GREEN); c.roundRect(30, 40, W - 60, 150, 8, stroke=0, fill=1)
 c.setFillColor(white); c.setFont("Helvetica-Bold", 12); c.drawString(44, 170, "Results")
 stats = [("1st", "in every 4-8 team real game;\n2nd of 20 at full scale"),
-         ("97%", "simulated wins at 500 ticks\n(mixed + smart fields, 216 games)"),
+         ("96%", "simulated wins at 500 ticks\n(3 opponent fields, 432 games)"),
          ("0", "games ending without a store\n(the one fatal outcome)"),
          ("100%", "tick-by-tick match between\nsimulator and real server"),
-         ("35", "fault-injected real games clean\n(timeouts, dropped streams)")]
+         ("45+", "fault-injected real games clean\n(timeouts, stream drops, latency)")]
 for i, (big, small) in enumerate(stats):
     x = 44 + i * 156
     c.setFont("Helvetica-Bold", 22); c.drawString(x, 128, big)
@@ -251,7 +251,7 @@ for i, (big, small) in enumerate(stats):
     for k, ln in enumerate(small.split("\n")):
         c.drawString(x, 110 - k * 11, ln)
 c.setFont("Helvetica-Oblique", 8); c.setFillColor(HexColor("#dfe8e1"))
-c.drawString(44, 56, "Tested against late snipers too (bids after ours): never without a store, 101/108 wins at 500 ticks. Learns between rounds (--memory).")
+c.drawString(44, 56, "v3: loss function + statistics gate, CMA-ES tuning, Nash/PSRO league against strong copies, rival-budget modelling (+5.1%).")
 c.drawString(44, 45, "Known limits: the parallel auction mode is not supported; tuned for 500-tick rounds as announced by the organisers.")
 c.showPage()
 c.save()

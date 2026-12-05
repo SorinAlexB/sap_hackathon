@@ -1,0 +1,31 @@
+bigzone      mixed  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  3.07  DNQ 0  | B vs A: -1.7% [-4.2%, +0.0%] DNQ(B) 0
+bigzone      smart  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  3.37  DNQ 0  | B vs A: -0.9% [-2.8%, +0.0%] DNQ(B) 0
+bigzone      snipers T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  2.66  DNQ 0  | B vs A: -1.4% [-3.7%, +0.3%] DNQ(B) 0
+competition  mixed  T=500   dpc=1.50  games  16  wins  15  mean rank  1.06  worth/best-rival  1.88  DNQ 0  | B vs A: -9.9% [-17.0%, -3.3%] DNQ(B) 0
+competition  smart  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  2.43  DNQ 0  | B vs A: -2.2% [-4.4%, -0.3%] DNQ(B) 0
+competition  snipers T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  2.44  DNQ 0  | B vs A: +0.3% [-5.9%, +6.1%] DNQ(B) 0
+default      mixed  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  2.42  DNQ 0  | B vs A: -3.5% [-8.2%, -0.1%] DNQ(B) 0
+default      smart  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  2.53  DNQ 0  | B vs A: -2.2% [-4.9%, +0.0%] DNQ(B) 0
+default      snipers T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  2.42  DNQ 0  | B vs A: -2.6% [-6.0%, +0.2%] DNQ(B) 0
+drought      mixed  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival 40.08  DNQ 0  | B vs A: -3.9% [-8.6%, -0.5%] DNQ(B) 0
+drought      smart  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival 18587.16  DNQ 0  | B vs A: -0.3% [-1.5%, +1.0%] DNQ(B) 0
+drought      snipers T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival 10431.59  DNQ 0  | B vs A: -1.6% [-4.0%, +0.0%] DNQ(B) 0
+duel         mixed  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival 29.76  DNQ 0  | B vs A: +0.0% [+0.0%, +0.0%] DNQ(B) 0
+duel         smart  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival 29.53  DNQ 0  | B vs A: +0.0% [+0.0%, +0.0%] DNQ(B) 0
+duel         snipers T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  2.33  DNQ 0  | B vs A: +0.0% [+0.0%, +0.0%] DNQ(B) 0
+famine       mixed  T=500   dpc=1.50  games  16  wins   9  mean rank  1.44  worth/best-rival  1.63  DNQ 0  | B vs A: +0.0% [+0.0%, +0.0%] DNQ(B) 0
+famine       smart  T=500   dpc=1.50  games  16  wins  12  mean rank  1.25  worth/best-rival  1.84  DNQ 0  | B vs A: +0.0% [+0.0%, +0.0%] DNQ(B) 0
+famine       snipers T=500   dpc=1.50  games  16  wins  10  mean rank  1.44  worth/best-rival  1.60  DNQ 0  | B vs A: +0.0% [+0.0%, +0.0%] DNQ(B) 0
+glut         mixed  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  1.98  DNQ 0  | B vs A: -3.5% [-13.8%, +6.2%] DNQ(B) 0
+glut         smart  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  2.46  DNQ 0  | B vs A: +0.0% [+0.0%, +0.0%] DNQ(B) 0
+glut         snipers T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  2.14  DNQ 0  | B vs A: -4.8% [-11.8%, +2.0%] DNQ(B) 0
+spread       mixed  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  1.67  DNQ 0  | B vs A: -3.3% [-8.1%, +0.0%] DNQ(B) 0
+spread       smart  T=500   dpc=1.50  games  16  wins  15  mean rank  1.06  worth/best-rival  1.68  DNQ 0  | B vs A: +0.5% [-1.6%, +3.0%] DNQ(B) 0
+spread       snipers T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  1.96  DNQ 0  | B vs A: +2.3% [-3.8%, +9.1%] DNQ(B) 0
+tinyshelves  mixed  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  1.38  DNQ 0  | B vs A: -0.2% [-0.4%, -0.0%] DNQ(B) 0
+tinyshelves  smart  T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  1.39  DNQ 0  | B vs A: +0.2% [-0.0%, +0.6%] DNQ(B) 0
+tinyshelves  snipers T=500   dpc=1.50  games  16  wins  16  mean rank  1.00  worth/best-rival  1.42  DNQ 0  | B vs A: -2.7% [-5.9%, -0.0%] DNQ(B) 0
+loss A 0.0108 (growth +0.0000 hinge 0.0108 cvar 0.0000)
+loss B 0.1457 (growth +0.0192 hinge 0.0114 cvar 0.2302)
+VERDICT: reject (2 cell(s) significantly worse) [-competition mixed T=500 dpc=1.50 -9.9% -competition smart T=500 dpc=1.50 -2.2%]
+rows written to ../results/final3_500.csv
