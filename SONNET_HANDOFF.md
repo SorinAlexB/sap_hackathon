@@ -92,29 +92,28 @@ Value of a store = forecast profit over the game (twin model, expected ownership
 - `tools/charts.py`: net worth vs best rival, spend and rank by agent, price/rating trajectories. The plan's "auction price ÷ forecast profit by round" chart needs the bot's valuation log, which is not recorded; not produced.
 - `tools/experiments.py`: runs the plan's Task 13 A/B experiments and writes `results/experiments.md` for Opus to read.
 
-## 5. Results so far (real server unless stated)
-
-All numbers below are from the final code (commit after `eabb232`).
+## 5. Results (final code)
 
 **Real server** (local, default map, 24 stores):
 
 | Game | Result |
 |---|---|
-| 8 teams: twin vs economist, sniper, maniac, supplyhog, tierurgency, ratingbuilder, cheapskate; 50 ticks × 500 ms | **1st, 342,062**; 2nd supplyhog 195,464; no rejected requests; replay through the twin identical on every tick |
-| 6 teams, server demandPerCustomer **1.66**, bot told 1.5 | **1st, 438,849** vs 272,185; calibrated to 1.66 by tick 3, confident in 94 of 100 rows (2 of 100 before the fix); stores bought for 5 and 4 |
-| 4 teams at 500, 1000 and 2000 ms ticks (Sonnet, before the auction change) | 1st every time; first delivery on tick 2 |
-| Soak, 20 games with injected timeouts and stream drops (Sonnet) | 20/20 clean: no crash, never without a store, no duplicate contract |
-| Cross-check (twin vs real server) | 4 games, 6 and 8 teams: cash, ratings, stock and final scores identical on every tick |
+| 8 teams: twin vs economist, sniper, maniac, supplyhog, tierurgency, ratingbuilder, cheapskate; 50 ticks × 500 ms | **1st, 342,062**; 2nd supplyhog 195,464; no rejected requests |
+| 6 teams, server demandPerCustomer **1.66**, bot told 1.5 | **1st, 438,849** vs 272,185; calibrated to 1.66 by tick 3, confident in 94 of 100 rows (2 of 100 before the fix) |
+| 4 teams, 30 ticks, no faults | **1st, 303,290** |
+| Soak with injected timeouts and stream drops (final code, 5 games) | **5/5 clean, 1st in all 5**; earlier code: 20/20 clean (Sonnet), then 10/10 |
+| Cross-check (twin vs real server), 5 games of 6–8 teams | cash, ratings, stock and final scores identical on every tick |
 
-**Simulator**, 8 maps × 3 lengths × 3 fields, 12 games per cell (864 candidate games): mixed field 234/288 wins, smart field
-251/288 wins, **0 games without a store** in both. Self-play (candidate vs copies): no-store only on the famine map
-(6 stores for 8 teams), at the structural minimum of 25% of seats.
+**Simulator**, fresh seeds, 8 maps × 50/300/1800 ticks, 12 games per cell: mixed field **256/288 wins**, smart field
+**251/288 wins**, **0 games without a store**. Self-play: no store only on the famine map (6 stores for 8 teams), at the
+structural minimum. Weak cells: famine (the bot pays the hard cap to secure a store: deliberate insurance) and the
+`spread` map at 1800 ticks (4/12; one drill at 6 and the rest at 30–40, the cheap drill is contested and `Overbid` is 0).
+Games under 30 ticks (2-tick contract cap) are only marginally profitable for anyone; the bot still wins most of them.
 
-**Experiments** (`results/experiments.md`, paired A/B, 18 cells each): cancel-one-tick-early is worth +5.3% (+10% in
-50-tick games); rating-aware pricing +5.9% (+12% at 1800 ticks); contracts up to 40 ticks +3.8% vs 12; no overbid
-on drills +2.4%; the late-jump cover parameters have no effect in the simulator because no simulated opponent bids
-after our shot (they only matter against real teams). **Tuning** with the corrected objective found nothing better
-than these defaults over 64 paired games; `bot/params.best.json` = defaults.
+**Experiments** (`results/experiments.md`, paired A/B, 18 cells each): cancel-one-tick-early +5.3% (+10% at 50 ticks);
+rating-aware pricing +5.9% (+12% at 1800); contracts up to 40 ticks +3.8% vs 12; no drill overbid +2.4%. The late-jump
+cover parameters have no effect in the simulator (no simulated opponent bids after our shot). **Tuning** with the
+corrected objective found nothing better than these defaults; `bot/params.best.json` = defaults.
 
 ## 6. Rules for the next person
 
@@ -138,6 +137,22 @@ the clock, the replay cross-check and the soak harness all hold up under review 
 4. **`cmd/tune` objective** (net worth / best rival) rewarded starving rivals on the drought map; its pick was
    13.6% worse on held-out maps. Now: paired log gain over the defaults on the identical game.
 5. Restart during the AUCTION: stores already owned are marked as auctioned (unsold earlier rounds stay unknown).
+6. **Tick bursts ordered supply twice** (`live/executor.go`): pending submits were registered inside the sending
+   goroutine, so when a paused server replays missed ticks back to back the next plan could re-order the same supply.
+   Now registered synchronously before sending. Test `TestBurstOfTicksDoesNotOrderTwice`.
+7. A main-loop watchdog dumps every goroutine's stack and logs `STALL` if the loop stops for 10 s.
+
+Two soak failures after these changes were **not** bot bugs: `pmset -g log` shows the Mac idle-sleeping during both
+games (245 s and 480 s). Every process froze, and on wake the server replayed the missed ticks in a burst (which is
+how item 6 was found). `tools/soak.py` and `tools/crosscheck.py` now run under `caffeinate -i`, and `liverun.py`
+waits long enough that a paused server is not counted as a bot failure.
+
+Also found through the soak's 30-tick games and fixed in Opus's supply policy (not in Sonnet's code):
+- a store whose expected sales exceed its shelf never had its expiring contract cancelled, while the replacement was
+  sized assuming the cancel: two deliveries into one full shelf, the excess destroyed. Small-shelf map, 30 ticks:
+  net worth 70k → 179k, destroyed units 3,472 → 239, wins 1 → 12 of 12;
+- with a 2-tick contract cap the early cancel fired before the only delivery (80% refund, nothing delivered):
+  default map at 20 ticks 42k → 86k.
 
 ## 7. Questions for Opus, with answers
 

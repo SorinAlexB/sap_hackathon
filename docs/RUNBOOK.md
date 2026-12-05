@@ -28,6 +28,8 @@ Dry run against a local server (see section 6) with `python3 tools/liverun.py --
 ## 2. Before each round (checklist)
 
 - [ ] Laptop on power, sleep disabled (`caffeinate -dimsu &`), second network ready (phone hotspot).
+      **This is not optional:** during testing the Mac idle-slept in the middle of games even while commands were
+      running, freezing the bot for minutes.
 - [ ] Server URL and **this round's team key** in hand. One bot per key: a second connection kicks the first,
       and the bot refuses to start twice on one key (lock file).
 - [ ] Time to start the bot: while the server is in **LOBBY**, before the organiser starts the auction.
@@ -101,6 +103,7 @@ rounds that already closed.
 | No bids at all | the bot joined after the auction started and the open round has passed | start the bot in LOBBY next time |
 | Revenue stays 0 after tick 3 | no stock: check `price` rows (`stock`), `action` rejections | read the `msg` of the rejections |
 | Cash ~0 after the auction | only when must-win mode bid its hard cap (we owned nothing late in the auction and were contested) | expected insurance against ending without a store; nothing to change |
+| `STALL` in the log, goroutine stacks on stderr | the bot's main loop stopped for 10 s | keep the stderr (`round1.out`) for Opus; restart the bot if it does not recover. If the laptop slept, every process froze: use `caffeinate` |
 | `rejoined` in the log | the bot was restarted during PLAYING | normal: it acts from the next tick, with the contracts it already had |
 
 ## 6. Local server for rehearsals
