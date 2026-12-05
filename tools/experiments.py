@@ -30,15 +30,17 @@ def tweak(base, path, value):
 
 
 EXPERIMENTS = [  # (id, title, path in Params, alternative values)
-    ("E1", "cancel one tick before expiry (A = on, B = off)", ["Supply", "CancelEarly"], [False]),
-    ("E2", "price: rival/rating weight (A = 1.0)", ["Pricing", "RivalWeight"], [0.0, 0.5]),
-    ("E4", "late-jump cover multiplier Aggr (A = 1.25)", ["Auction", "Aggr"], [0.6, 2.0, 4.0]),
-    ("E4b", "cover before 3 rounds of data, share of ceiling (A = 0.05)", ["Auction", "PriorCover"], [0.0, 0.2, 0.5]),
-    ("E4c", "quantile of late jumps used as cover (A = 0.8)", ["Auction", "CoverQ"], [0.5, 1.0]),
-    ("E5", "overbid on contested drills (A = 0.5)", ["Supply", "Overbid"], [0.0, 1.0]),
-    ("E6", "shelf buffer in ticks of sales (A = 1.0)", ["Supply", "BufferTicks"], [0.0, 0.5, 2.0]),
-    ("E6b", "longest contract signed (A = 12)", ["Supply", "DurCap"], [5, 8, 20, 40]),
-    ("E7", "reserve for working capital in the auction, ticks (A = 8)", ["Auction", "ReserveTicks"], [3, 15, 25]),
+
+    ("E2", "price: rival/rating weight (A = 1.0)", ["Pricing", "RivalWeight"], [0.5]),
+
+    ("E4b", "cover before 3 rounds of data, share of ceiling (A = 0.05)", ["Auction", "PriorCover"], [0.0, 0.2]),
+
+    ("E5", "overbid on contested drills (A = 0)", ["Supply", "Overbid"], [0.5]),
+    ("E6", "shelf buffer in ticks of sales (A = 1.0)", ["Supply", "BufferTicks"], [0.5, 1.5]),
+    ("E6b", "longest contract signed (A = 40)", ["Supply", "DurCap"], [30, 50, 100]),
+    ("E2b", "price re-optimisation period (A = 3)", ["Pricing", "Every"], [1, 6]),
+    ("E2c", "price rollout horizon (A = 400)", ["Pricing", "Horizon"], [150, 500]),
+    ("E7", "reserve for working capital in the auction, ticks (A = 8)", ["Auction", "ReserveTicks"], [4, 15]),
 ]
 
 

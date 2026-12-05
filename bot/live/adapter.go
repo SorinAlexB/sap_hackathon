@@ -77,6 +77,22 @@ type Runner struct {
 	lastSlice, lastLB                time.Time
 	lbInFlight                       bool
 	beat                             atomic.Int64 // unix ms of the main loop's last iteration
+	lastTickAt                       time.Time
+	tickGap                          time.Duration // smoothed time between tick events
+	supInFlight                      bool
+}
+
+// fallback is how long to wait for a tick's zone/market/contracts events before planning anyway:
+// half a tick, between 15 and 250 ms.
+func (r *Runner) fallback() time.Duration {
+	f := 250 * time.Millisecond
+	if r.tickGap > 0 && r.tickGap/2 < f {
+		f = r.tickGap / 2
+	}
+	if f < 15*time.Millisecond {
+		f = 15 * time.Millisecond
+	}
+	return f
 }
 
 // NewRunner wires a runner. Requests feed the clock's RTT estimate and the log.
@@ -133,7 +149,20 @@ func (r *Runner) Run(ctx context.Context) error {
 			if !ok {
 				return nil
 			}
-			r.onEvent(ev)
+			batch := []Event{ev}
+		drain: // take everything already queued, so a burst of ticks is planned once, for the newest
+			for len(batch) < 512 {
+				select {
+				case more, ok := <-events:
+					if !ok {
+						break drain
+					}
+					batch = append(batch, more)
+				default:
+					break drain
+				}
+			}
+			r.handleBatch(batch)
 		case f := <-r.msgs:
 			f()
 		case now := <-tk.C:
@@ -350,6 +379,15 @@ func (r *Runner) teamOf(name string) int {
 	return -1
 }
 
+// handleBatch applies events in order and plans at most once, for the newest complete tick: when
+// ticks arrive faster than we act (or in a burst after a server pause), older ticks are skipped.
+func (r *Runner) handleBatch(evs []Event) {
+	for _, ev := range evs {
+		r.onEvent(ev)
+	}
+	r.maybeFire()
+}
+
 func (r *Runner) onEvent(ev Event) {
 	now := time.Now()
 	switch {
@@ -380,7 +418,6 @@ func (r *Runner) onEvent(ev Event) {
 			}
 		}
 		r.gotZone = true
-		r.maybeFire()
 	case ev.Market != nil:
 		r.mineStock = map[int]int{}
 		for _, s := range ev.Market.Stores {
@@ -389,11 +426,9 @@ func (r *Runner) onEvent(ev Event) {
 			}
 		}
 		r.gotMarket = true
-		r.maybeFire()
 	case ev.Contracts != nil:
 		r.contracts = ev.Contracts.Contracts
 		r.gotContracts = true
-		r.maybeFire()
 	}
 }
 
@@ -430,8 +465,18 @@ func (r *Runner) onTickEvent(t *TickEvent, now time.Time) {
 	if t.Tick <= r.tick && r.tick > 0 {
 		return // replayed by a reconnect snapshot
 	}
+	if !r.lastTickAt.IsZero() {
+		gap := now.Sub(r.lastTickAt)
+		if r.tickGap == 0 {
+			r.tickGap = gap
+		} else {
+			r.tickGap = (3*r.tickGap + gap) / 4
+		}
+	}
+	r.lastTickAt = now
 	r.tick = t.Tick
 	r.waiting, r.waitTick, r.waitSince = true, t.Tick, now
+	r.refreshSuppliersAsync()
 	r.gotZone, r.gotMarket, r.gotContracts = false, false, false
 	for _, e := range t.Leaderboard {
 		if e.TeamName == r.teamName {
@@ -452,7 +497,7 @@ func (r *Runner) fireTick() {
 }
 
 func (r *Runner) onTimer(now time.Time) {
-	if r.waiting && now.Sub(r.waitSince) > 250*time.Millisecond {
+	if r.waiting && now.Sub(r.waitSince) > r.fallback() {
 		r.fireTick()
 	}
 	if r.phase == "AUCTION" {
@@ -721,24 +766,33 @@ func (r *Runner) applyLimit(limit int) {
 	r.P.PlayingTicks = guess
 }
 
-func (r *Runner) refreshSuppliers() {
-	ctx, cancel := context.WithTimeout(r.ctx, 700*time.Millisecond)
-	defer cancel()
-	sups, err := r.C.Suppliers(ctx)
-	if err != nil {
+// refreshSuppliersAsync updates drill usage in the background; planning never waits for it and
+// uses the latest known values (at worst one tick old).
+func (r *Runner) refreshSuppliersAsync() {
+	if r.supInFlight || r.C == nil {
 		return
 	}
-	for _, s := range sups {
-		if i, ok := r.supIdx[s.ID]; ok {
-			r.supUsed[i] = s.UsedCapacity
-		}
-	}
+	r.supInFlight = true
+	go func() {
+		ctx, cancel := context.WithTimeout(r.ctx, 1500*time.Millisecond)
+		defer cancel()
+		sups, err := r.C.Suppliers(ctx)
+		r.post(func() {
+			r.supInFlight = false
+			if err != nil {
+				return
+			}
+			for _, s := range sups {
+				if i, ok := r.supIdx[s.ID]; ok {
+					r.supUsed[i] = s.UsedCapacity
+				}
+			}
+		})
+	}()
 }
 
 func (r *Runner) tickView(tick int, refresh bool) agent.TickView {
-	if refresh {
-		r.refreshSuppliers()
-	}
+	_ = refresh // drill usage is refreshed asynchronously on every tick event
 	v := agent.TickView{WorldView: r.worldView(), Tick: tick}
 	for i, o := range r.owner {
 		if o == r.me {
@@ -813,7 +867,10 @@ func (r *Runner) logState(tick int) {
 func (r *Runner) runOnTick(tick int, refresh bool) {
 	r.logState(tick)
 	v := r.tickView(tick, refresh)
+	start := time.Now()
 	acts := r.Bot.OnTick(v)
+	r.logf("plan", map[string]interface{}{"tick": tick, "ms": float64(time.Since(start).Microseconds()) / 1000,
+		"gapMs": r.tickGap.Milliseconds(), "actions": len(acts)})
 	r.runActions(tick, acts)
 }
 

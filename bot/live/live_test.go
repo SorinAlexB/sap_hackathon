@@ -458,18 +458,18 @@ func TestRestartMidGameDoesNotReplanFromScratch(t *testing.T) {
 	r.phase, r.joined, r.tick = "PLAYING", "PLAYING", 20
 	start := int64(15)
 	// the reconnect snapshot: tick, then market and contracts (zone-stats only comes with the next tick)
-	r.onEvent(Event{Tick: &TickEvent{Tick: 20, Phase: "PLAYING"}})
-	r.onEvent(Event{Market: &MarketEvent{Stores: []MarketStore{{StoreID: 11, UsedShelfSpace: 90}}}})
-	r.onEvent(Event{Contracts: &ContractsEvent{Contracts: []ContractState{{ContractID: 3, SupplierID: 5, StoreID: 11, QuantityPerTick: 80,
+	r.handleBatch([]Event{Event{Tick: &TickEvent{Tick: 20, Phase: "PLAYING"}}})
+	r.handleBatch([]Event{Event{Market: &MarketEvent{Stores: []MarketStore{{StoreID: 11, UsedShelfSpace: 90}}}}})
+	r.handleOne(Event{Contracts: &ContractsEvent{Contracts: []ContractState{{ContractID: 3, SupplierID: 5, StoreID: 11, QuantityPerTick: 80,
 		OfferedPrice: 18, DurationTicks: 12, StartTick: &start, EndTick: 26, Status: "ACTIVE"}}}})
 	if len(bot.ticks) != 0 {
 		t.Fatalf("acted on the snapshot: tick %d with %d contracts", bot.ticks[0].Tick, len(bot.ticks[0].Contracts))
 	}
 	// the next real tick: the bot acts once, knowing its contract and stock
-	r.onEvent(Event{Tick: &TickEvent{Tick: 21, Phase: "PLAYING"}})
-	r.onEvent(Event{Zone: &ZoneStatsEvent{}})
-	r.onEvent(Event{Market: &MarketEvent{Stores: []MarketStore{{StoreID: 11, UsedShelfSpace: 85}}}})
-	r.onEvent(Event{Contracts: &ContractsEvent{Contracts: []ContractState{{ContractID: 3, SupplierID: 5, StoreID: 11, QuantityPerTick: 80,
+	r.handleBatch([]Event{Event{Tick: &TickEvent{Tick: 21, Phase: "PLAYING"}}})
+	r.handleBatch([]Event{Event{Zone: &ZoneStatsEvent{}}})
+	r.handleBatch([]Event{Event{Market: &MarketEvent{Stores: []MarketStore{{StoreID: 11, UsedShelfSpace: 85}}}}})
+	r.handleOne(Event{Contracts: &ContractsEvent{Contracts: []ContractState{{ContractID: 3, SupplierID: 5, StoreID: 11, QuantityPerTick: 80,
 		OfferedPrice: 18, DurationTicks: 12, StartTick: &start, EndTick: 26, Status: "ACTIVE"}}}})
 	if len(bot.ticks) != 1 || bot.ticks[0].Tick != 21 || len(bot.ticks[0].Contracts) != 1 || bot.ticks[0].Mine[0].Stock != 85 {
 		t.Fatalf("views: %+v", bot.ticks)
@@ -486,7 +486,7 @@ func TestMissedWatcherStillPlansTickZero(t *testing.T) {
 	r.Bot = bot
 	r.ctx, r.msgs = context.Background(), make(chan func(), 16)
 	r.phase, r.joined = "AUCTION", "LOBBY"
-	r.onEvent(Event{Tick: &TickEvent{Tick: 1, Phase: "PLAYING"}})
+	r.handleBatch([]Event{Event{Tick: &TickEvent{Tick: 1, Phase: "PLAYING"}}})
 	if len(bot.ticks) != 1 || bot.ticks[0].Tick != 0 {
 		t.Fatalf("expected an immediate tick-0 plan, got %+v", bot.ticks)
 	}
@@ -527,3 +527,44 @@ func TestBurstOfTicksDoesNotOrderTwice(t *testing.T) {
 		t.Fatalf("the in-flight order must be visible to the next plan: %+v", got)
 	}
 }
+
+// A burst of ticks (faster than we act, or a server catching up) is planned once, for the newest
+// tick, and the plan sees that tick's data.
+func TestBurstPlansOnlyTheNewestTick(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "[]") }))
+	defer srv.Close()
+	r := testRunner()
+	r.C = NewClient(srv.URL, "k")
+	bot := &recBot{}
+	r.Bot = bot
+	r.ctx, r.msgs = context.Background(), make(chan func(), 64)
+	r.phase, r.joined, r.playStarted, r.tick = "PLAYING", "LOBBY", true, 11
+	var burst []Event
+	for tk := 12; tk <= 14; tk++ {
+		burst = append(burst, Event{Tick: &TickEvent{Tick: tk, Phase: "PLAYING"}}, Event{Zone: &ZoneStatsEvent{}},
+			Event{Market: &MarketEvent{Stores: []MarketStore{{StoreID: 11, UsedShelfSpace: 100 + tk}}}},
+			Event{Contracts: &ContractsEvent{}})
+	}
+	r.handleBatch(burst)
+	if len(bot.ticks) != 1 || bot.ticks[0].Tick != 14 || bot.ticks[0].Mine[0].Stock != 114 {
+		t.Fatalf("want one plan for tick 14 with its stock, got %d plans: %+v", len(bot.ticks), bot.ticks)
+	}
+}
+
+func TestFallbackFollowsTheTickSpeed(t *testing.T) {
+	r := testRunner()
+	if r.fallback() != 250*time.Millisecond {
+		t.Errorf("no tick seen yet: %v", r.fallback())
+	}
+	r.tickGap = 30 * time.Millisecond
+	if r.fallback() != 15*time.Millisecond {
+		t.Errorf("30 ms ticks: %v", r.fallback())
+	}
+	r.tickGap = 2 * time.Second
+	if r.fallback() != 250*time.Millisecond {
+		t.Errorf("2 s ticks: %v", r.fallback())
+	}
+}
+
+// handleOne delivers a single event the way the loop does (a batch of one).
+func (r *Runner) handleOne(ev Event) { r.handleBatch([]Event{ev}) }

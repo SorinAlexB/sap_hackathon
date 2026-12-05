@@ -62,8 +62,8 @@ type combo struct {
 
 func main() {
 	maps := flag.String("maps", "", "map directory (tools/mapgen.py --all)")
-	names := flag.String("only", "competition,default,famine,glut", "maps used for evaluation")
-	ticks := flag.String("ticks", "50,300,1800", "tick counts used for evaluation")
+	names := flag.String("only", "competition,default,famine,glut,spread,tinyshelves", "maps used for evaluation")
+	ticks := flag.String("ticks", "500", "tick counts used for evaluation (the competition uses 500)")
 	nCfg := flag.Int("configs", 64, "initial random configurations")
 	games := flag.Int("games", 24, "games per configuration in round 1 (doubles each round)")
 	rounds := flag.Int("rounds", 3, "halving rounds")
