@@ -31,7 +31,9 @@
     "Overbid": 0,
     "CancelEarly": true,
     "MinCap": 2,
-    "GapOverbid": 0.2
+    "GapOverbid": 0.2,
+    "ShareBudget": false,
+    "EmptyCancel": true
   },
   "Calibrate": true,
   "Safe": false

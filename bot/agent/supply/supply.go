@@ -20,13 +20,16 @@ type Params struct {
 	CancelEarly bool    // cancel one tick before expiry (refund counts one tick more than deliveries left)
 	MinCap      int     // sign nothing when the server's contract cap is below this (2-tick contracts cost 2x per unit)
 	GapOverbid  float64 // on a contested drill at least 20% cheaper than the next one, offer this share of the gap
+	ShareBudget bool    // split the cash between stores by expected sales (instead of first store first)
+	EmptyCancel bool    // cancel a queued contract after one tick when the store is empty
 }
 
 // DefaultParams are the starting values before tuning.
 func DefaultParams() Params {
 	// DurCap 40 and Overbid 0 from the paired A/B experiments in results/experiments.md (E5, E6b)
 	return Params{BufferTicks: 1, DurCap: 40, MinDur: 3, ReserveFrac: 0.1, Overbid: 0, CancelEarly: true, MinCap: 2,
-		GapOverbid: 0.2} // round-2 Task 5: +17%/+14% on the spread map, inactive without a 20% drill price gap
+		GapOverbid:  0.2,  // round-2 Task 5: +17%/+14% on the spread map, inactive without a 20% drill price gap
+		EmptyCancel: true} // live game 15: an order queued at tick 0 left a store empty; never worse in A/B
 }
 
 // Policy keeps per-drill experience between ticks.
@@ -141,6 +144,11 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 	pm := ClearingPrice(v.Suppliers, MarketDemand(v.WorldView, float64(minList)*1.1))
 	cash := v.Teams[v.Me].Cash
 	next := v.Tick + 1
+	totalS := 0.0
+	for _, own := range v.Mine {
+		totalS += math.Max(0, sales[own.ID])
+	}
+	cash0 := float64(cash)
 
 	for _, own := range v.Mine {
 		S := sales[own.ID]
@@ -159,7 +167,8 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 			}
 			s.bump[c.Supplier]++
 			age := v.Tick - c.Submitted
-			if float64(age) >= math.Max(1, 0.2*float64(c.Dur)) || c.End-next < 3 {
+			starving := s.P.EmptyCancel && own.Stock == 0 && age >= 1
+			if starving || float64(age) >= math.Max(1, 0.2*float64(c.Dur)) || c.End-next < 3 {
 				out.Actions = append(out.Actions, agent.Action{Kind: agent.Cancel, ContractID: c.ID})
 				cancelled[c.ID] = true
 				cash += twin.Refund(c, v.Tick, v.P.CancelPenaltyPct)
@@ -257,6 +266,10 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 		}
 		// affordability: shorten first, then shrink
 		budget := float64(cash) * (1 - s.P.ReserveFrac)
+		if s.P.ShareBudget && totalS > 0 {
+			// this store's share of the plan's cash, so one store's long contract cannot starve the other
+			budget = math.Min(budget, cash0*(1-s.P.ReserveFrac)*S/totalS)
+		}
 		order := make([]int, len(v.Suppliers))
 		for i := range order {
 			order[i] = i

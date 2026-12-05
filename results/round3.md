@@ -78,3 +78,17 @@ available (`go run ./cmd/tune --opt cmaes`) and is used by the PSRO loop.
   0 stalls, 0 rejected requests.
 - Shipped: `dist/spicerush-bot-v3.zip` (builds on the original base repo); in-depth PDF
   `docs/SpiceRush_Bot_Logic_and_Math_v3.pdf` (v2's kept as `_v2.pdf`).
+
+## Live game 15 (organiser-style server, 13 teams, 26 stores, 100,000 each) — v3.1 finished 8th
+
+- Cause: the round after our first win opened 3 ms after it closed; the bot planned it with the pre-auction
+  100,000 and no store (results were applied asynchronously), so its must-win shot spent everything (24 left).
+  No stock → scarcity prices 62–69 vs zone average ~40 → rating 3.0 → 1.7 by tick 60.
+- Fix (v3.2): closed rounds update owner and cash at once; no planning while a round awaits its result; stale
+  balance polls ignored; INSUFFICIENT_FUNDS reply corrects cash; auction re-plans when cash/stores change.
+  Local 13-team rerun on the game-15 map: cash after the auction 49,612 (correct), no wasted bids.
+- Opening supply: a tick-0 long contract to the cheapest drill was queued (every team orders there at tick 0),
+  leaving a store empty. `EmptyCancel` (cancel a queued order after one tick when the store is empty) adopted:
+  +0.0..+0.6% in all 6 cells (game15/competition/default × smart/mixed, 16 games), loss 0.0057 vs 0.0069 (not significant).
+- Rejected: `ShareBudget` (split cash by expected sales: −1.0..+1.8%, worse tail), ReserveTicks 12 (−0.3..−4.5%),
+  RivalWeight 1.5 (no effect).
