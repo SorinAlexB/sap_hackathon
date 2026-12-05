@@ -22,6 +22,7 @@ import (
 
 	"spicerush/agent/twinbot"
 	"spicerush/arena"
+	"spicerush/eval"
 	"spicerush/sim"
 )
 
@@ -62,6 +63,7 @@ func main() {
 	params := flag.String("params", "", "candidate twinbot.Params JSON")
 	compare := flag.String("compare", "", "alternative twinbot.Params JSON: paired A/B on identical seeds")
 	out := flag.String("out", "results.csv", "CSV output")
+	neutral := flag.Bool("neutral", false, "gate: a change that acts only in some cells may be adopted if it is neutral elsewhere")
 	memoryAB := flag.Bool("memory-ab", false, "paired test of learning between rounds: round 2 with vs without round 1's memory")
 	printDefaults := flag.Bool("print-defaults", false, "print the default twinbot.Params as JSON and exit")
 	traceOut := flag.String("trace", "", "also write the first game's per-tick store trace to this CSV (for tools/charts.py)")
@@ -180,6 +182,7 @@ func main() {
 	}
 	sum := map[string]*agg{}
 	var keys []string
+	var lossA, lossB []eval.Game
 	for _, r := range results {
 		emit("A", r.a)
 		if r.b != nil {
@@ -207,6 +210,8 @@ func main() {
 		}
 		if r.b != nil {
 			if cb, ok := arena.Candidate(r.b, "cand"); ok {
+				lossA = append(lossA, eval.Game{W: c.NetWorth, WDefault: c.NetWorth, WBestRival: c.BestRival, DNQ: c.DNQ})
+				lossB = append(lossB, eval.Game{W: cb.NetWorth, WDefault: c.NetWorth, WBestRival: cb.BestRival, DNQ: cb.DNQ})
 				s.diff = append(s.diff, float64(cb.NetWorth-c.NetWorth)/float64(max64(1, c.NetWorth)))
 				if cb.DNQ {
 					s.dnqB++
@@ -227,6 +232,27 @@ func main() {
 			line += fmt.Sprintf("  | B vs A: %+.1f%% [%+.1f%%, %+.1f%%] DNQ(B) %d", 100*m, 100*lo, 100*hi, s.dnqB)
 		}
 		fmt.Println(line)
+	}
+	if len(lossB) > 0 {
+		lp := eval.DefaultLossParams()
+		ta, ga, ha, ca, _ := eval.Loss(lossA, lp)
+		tb, gb, hb, cb, dqb := eval.Loss(lossB, lp)
+		fmt.Printf("loss A %.4f (growth %+.4f hinge %.4f cvar %.4f)\n", ta, ga, ha, ca)
+		fmt.Printf("loss B %.4f (growth %+.4f hinge %.4f cvar %.4f)%s\n", tb, gb, hb, cb, map[bool]string{true: "  DISQUALIFIED", false: ""}[dqb])
+		var cells []eval.Cell
+		for _, k := range keys {
+			if s := sum[k]; len(s.diff) > 0 {
+				cells = append(cells, eval.Cell{Name: strings.Join(strings.Fields(k), " "), Diff: s.diff, DNQB: s.dnqB})
+			}
+		}
+		v := eval.Decide(cells, *neutral)
+		verdict := "reject"
+		if v.Adopt && tb < ta {
+			verdict = "adopt"
+		} else if v.Adopt {
+			v.Reason += ", but the loss is not lower"
+		}
+		fmt.Printf("VERDICT: %s (%s) %v\n", verdict, v.Reason, v.Significant)
 	}
 	fmt.Println("rows written to", *out)
 }
