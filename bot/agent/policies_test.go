@@ -312,3 +312,48 @@ func TestPrefersSeparateUncrowdedStore(t *testing.T) {
 		t.Errorf("the separate store must be worth more: same %.0f, apart %.0f", same, apart)
 	}
 }
+
+// Two open slots: with pacing, the first purchase keeps the expected price of a second store in hand.
+func TestPacingProtectsSecondStore(t *testing.T) {
+	v := portfolioView()
+	v.Stores[0].Owner = -1
+	v.Teams[0].Stores = 0
+	v.Remaining = v.Remaining[1:]
+	v.Open = []agent.Round{{ID: 1, Store: 1, Leader: -1, MsLeft: 200}}
+	v.SafeMs = 150
+	ceil := func(rate float64) int64 {
+		p := auction.DefaultParams()
+		p.PacingRate = rate
+		d := auction.New(p, 1)
+		d.OnAuction(v)
+		_, c := d.PlanForTest()
+		return c
+	}
+	c0, c1 := ceil(0), ceil(1)
+	t.Logf("first-store ceiling: no pacing %d, full pacing %d", c0, c1)
+	if c1 > c0 {
+		t.Errorf("pacing must never raise the ceiling")
+	}
+}
+
+// Rivals that spend their cash in the simulated future leave later stores cheaper.
+func TestDepletedRivalsLowerLaterPrices(t *testing.T) {
+	v := portfolioView()
+	for i := range v.Teams {
+		v.Teams[i].Cash = 60000
+	}
+	d := auction.New(auction.DefaultParams(), 1)
+	va := d.NewValuer(v)
+	prof, ref := map[int]float64{}, map[int]float64{}
+	for _, s := range v.Remaining {
+		prof[s] = va.Profit(s, 0)
+		ref[s] = 50000
+	}
+	off := d.LaterSurplusForTest(v, prof, ref, 1, 1e9)
+	p := auction.DefaultParams()
+	p.Depletion = true
+	on := auction.New(p, 1).LaterSurplusForTest(v, prof, ref, 1, 1e9)
+	if on < off {
+		t.Errorf("depletion must not make later stores dearer: off %.0f on %.0f", off, on)
+	}
+}

@@ -11,6 +11,8 @@
     "MaxFrac": 0.9,
     "ShotLeadMs": 0,
     "MustWinEase": 0.8,
+    "PacingRate": 0,
+    "Depletion": true,
     "OverlapPenalty": 0,
     "CrowdQ": 0
   },

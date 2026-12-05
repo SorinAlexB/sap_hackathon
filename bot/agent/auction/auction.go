@@ -26,6 +26,9 @@ type Params struct {
 	ShotLeadMs   int     // fire the normal shot this much earlier than the last safe moment
 	MustWinEase  float64 // 0 = must-win bids the hard cap; up to 1 = scale it down when the shortage is mild
 
+	PacingRate float64 // first of two purchases keeps this share of the expected second-store price in hand
+	Depletion  bool    // simulated rival purchases spend rival cash (later stores get cheaper)
+
 	OverlapPenalty float64 // portfolio: discount a second store by this share of its value times its zone overlap with ours
 	CrowdQ         float64 // >1: assume more of the unsold neighbours will be owned (crowded zones valued lower); 0 = 1
 }
@@ -34,7 +37,8 @@ type Params struct {
 func DefaultParams() Params {
 	// Aggr 4 from round-2 Task 2: +6.2% against late snipers, no effect when nobody bids late
 	// MustWinEase 0.8 from round-2 Task 7: famine +47%/+36%, no store ever lost, unchanged elsewhere
-	return Params{MustWinEase: 0.8, Aggr: 4, RhoPrior: 1, PriorCover: 0.05, CoverQ: 0.8, DNQMargin: 2, MCSamples: 48, CostDur: 12, ReserveTicks: 8, MaxFrac: 0.9}
+	// Depletion from round-3 Task 4: +5.1% growth, 7 of 9 cells significantly better (64 paired games each)
+	return Params{Depletion: true, MustWinEase: 0.8, Aggr: 4, RhoPrior: 1, PriorCover: 0.05, CoverQ: 0.8, DNQMargin: 2, MCSamples: 48, CostDur: 12, ReserveTicks: 8, MaxFrac: 0.9}
 }
 
 // Decider is the auction policy for one team.
@@ -255,16 +259,28 @@ func ReferencePrices(v agent.AuctionView, profit map[int]float64, reserve float6
 // laterSurplus estimates the k-th best surplus (profit minus price) we could still get from
 // the stores that come after this round, over random orders.
 func (d *Decider) laterSurplus(v agent.AuctionView, profit, ref map[int]float64, k int, budget float64) float64 {
+	sur, _ := d.laterOutlook(v, profit, ref, k, budget)
+	return sur
+}
+
+// laterOutlook samples random orders of the stores still to come and returns the expected k-th best
+// surplus we could still get (the opportunity cost of buying now) and the expected price of the best
+// later store (what a second purchase would cost). With Depletion, each simulated rival purchase
+// spends that rival's cash, so later stores get cheaper as rivals run out of money.
+func (d *Decider) laterOutlook(v agent.AuctionView, profit, ref map[int]float64, k int, budget float64) (float64, float64) {
 	if k < 1 || len(v.Remaining) == 0 {
-		return 0
+		return 0, 0
 	}
-	rivalSlots, rich := 0, 0.0
+	type rival struct {
+		cash  float64
+		slots int
+	}
+	var rivals []rival
 	for i, t := range v.Teams {
 		if i == v.Me || t.Stores >= v.P.MaxStoresPerTeam || t.Cash < v.P.MinBid {
 			continue
 		}
-		rivalSlots += v.P.MaxStoresPerTeam - t.Stores
-		rich = math.Max(rich, float64(t.Cash))
+		rivals = append(rivals, rival{float64(t.Cash), v.P.MaxStoresPerTeam - t.Stores})
 	}
 	n := d.P.MCSamples
 	if n < 1 {
@@ -272,25 +288,40 @@ func (d *Decider) laterSurplus(v agent.AuctionView, profit, ref map[int]float64,
 	}
 	order := append([]int(nil), v.Remaining...)
 	top := make([]float64, k)
-	total := 0.0
+	total, bestPrice := 0.0, 0.0
+	rs := make([]rival, len(rivals))
 	for it := 0; it < n; it++ {
 		d.rng.Shuffle(len(order), func(a, b int) { order[a], order[b] = order[b], order[a] })
 		for i := range top {
 			top[i] = 0
 		}
-		slots := rivalSlots
+		topPrice := 0.0
+		copy(rs, rivals)
 		for _, s := range order {
+			// the richest rival with a free slot sets the price (capped by its cash)
+			ri := -1
+			for j := range rs {
+				if rs[j].slots > 0 && (ri < 0 || rs[j].cash > rs[ri].cash) {
+					ri = j
+				}
+			}
 			price := 0.0
-			if slots > 0 {
-				price = math.Min(d.rho*ref[s], rich)
+			if ri >= 0 {
+				price = math.Min(d.rho*ref[s], rs[ri].cash)
 				if price > 0 {
-					slots-- // a rival takes it unless we outbid
+					rs[ri].slots-- // a rival takes it unless we outbid
+					if d.P.Depletion {
+						rs[ri].cash -= price
+					}
 				}
 			}
 			if price+1 > budget {
 				continue
 			}
 			sur := profit[s] - price
+			if sur > top[0] {
+				topPrice = price
+			}
 			for i := 0; i < k; i++ { // keep the k largest
 				if sur > top[i] {
 					sur, top[i] = top[i], sur
@@ -298,8 +329,9 @@ func (d *Decider) laterSurplus(v agent.AuctionView, profit, ref map[int]float64,
 			}
 		}
 		total += top[k-1]
+		bestPrice += topPrice
 	}
-	return total / float64(n)
+	return total / float64(n), bestPrice / float64(n)
 }
 
 // prepare computes the plan for a newly opened round.
@@ -330,9 +362,14 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 	if budget < float64(v.P.MinBid) {
 		budget = math.Min(float64(me.Cash), float64(v.P.MinBid))
 	}
-	later := d.laterSurplus(v, profit, ref, openSlots, budget)
+	later, secondPrice := d.laterOutlook(v, profit, ref, openSlots, budget)
 	ceiling := math.Min(profit[r.Store]-later, d.P.MaxFrac*profit[r.Store])
 	ceiling = math.Min(ceiling, budget)
+	if openSlots >= 2 && d.P.PacingRate > 0 {
+		// opportunity-cost markdown: keep part of the expected price of a second store in hand, so
+		// the first purchase cannot leave us unable to buy a good second one
+		ceiling = math.Min(ceiling, budget-d.P.PacingRate*secondPrice)
+	}
 
 	rivalSlots, rich := 0, int64(0)
 	for i, t := range v.Teams {

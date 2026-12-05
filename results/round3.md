@@ -28,3 +28,13 @@
 `--chaos-latency MS --chaos-jitter MS` delay every request. Real server, 500 ticks, 150 ms ± 50 ms on every request,
 twin vs economist, sniper, latesniper: **1st, 5,855,485** vs 2,610,678; both bids accepted (no expired round), 500 plans.
 The bot's clock measures round trips including the added delay, so its shot moves earlier automatically.
+
+## Task 4 — budget pacing and rival-budget depletion
+
+- `PacingRate` (first of two purchases keeps a share of the expected second-store price in hand): 0.2 and 0.5 both
+  **rejected** — 12–14.5% worse against late snipers on competition and glut (they take the first stores).
+- `Depletion` (simulated rival purchases spend that rival's cash, so later stores get cheaper): with 16 games per cell
+  promising but not significant; with **64 paired games per cell** (power analysis): **adopted** — growth +5.1%, overall
+  loss lower, 7 of 9 cells significantly better after Benjamini–Hochberg: glut mixed +20.7%, competition mixed +16.1%,
+  glut snipers +7.7%, default snipers +5.0%, competition snipers +4.4%, competition smart +2.3%, default smart +1.8%.
+  No game without a store.
