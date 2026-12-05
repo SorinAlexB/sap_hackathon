@@ -652,3 +652,22 @@ func TestInsufficientFundsMessageGivesBalance(t *testing.T) {
 		t.Fatalf("%v", m)
 	}
 }
+
+// Started between games: the stream's first tick is the previous game's FINISHED result. The bot
+// must keep waiting for the next game instead of exiting.
+func TestStartedBetweenGamesWaits(t *testing.T) {
+	r := testRunner()
+	r.joined, r.phase = "FINISHED", "FINISHED"
+	r.onTickEvent(&TickEvent{Tick: 500, Phase: "FINISHED"}, time.Now())
+	if r.finished {
+		t.Fatal("exited on the previous game's result")
+	}
+	r.onTickEvent(&TickEvent{Tick: 0, Phase: "LOBBY"}, time.Now())
+	if r.joined != "LOBBY" || r.phase != "LOBBY" || r.rebuilt {
+		t.Fatalf("new game not recognised: joined %s phase %s", r.joined, r.phase)
+	}
+	r.onTickEvent(&TickEvent{Tick: 500, Phase: "FINISHED"}, time.Now())
+	if !r.finished {
+		t.Fatal("the new game's end must stop the bot")
+	}
+}
