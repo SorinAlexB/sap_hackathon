@@ -58,6 +58,7 @@ tail -f round1.jsonl | grep -E '"kind":"(closed|bid_sent|TICKS_MISMATCH|ticks_co
 |---|---|---|
 | `lobby` | Map and parameters read | Check `teams`, `stores`, `params.PlayingTicks` |
 | `bid_sent` | A bid went out (`err` set = rejected) | `INSUFFICIENT_FUNDS` or a 409 on the last rounds is normal; many rejected bids in a row is not |
+| `auction` | Our valuation of the round's store: `profit`, `ceiling`, `cover`, `jumps` (rounds of late-bid data), `mustWin` | If we keep losing stores to bids placed after ours, `jumps` grows and `cover` rises by itself; raise `Auction.Aggr` in the params file between rounds if it is not enough |
 | `closed` | A round ended; `mine:true` is ours | **After 2 won stores the bot stops bidding. If you own none and few rounds remain it enters must-win mode by itself.** |
 | `ticks_confirmed` | The server's contract limit matches `--ticks` | good |
 | `TICKS_MISMATCH` (also printed as `WARNING`) | `--ticks` disagrees with the server | Stop after the round, correct the flag |
@@ -99,7 +100,8 @@ rounds that already closed.
 | `GET /game/state: ...` at start | wrong URL or key, server not up | check URL and key |
 | No bids at all | the bot joined after the auction started and the open round has passed | start the bot in LOBBY next time |
 | Revenue stays 0 after tick 3 | no stock: check `price` rows (`stock`), `action` rejections | read the `msg` of the rejections |
-| Cash ~0 after the auction | the auction spent nearly all cash; contracts then are short and small | known weakness, see SONNET_HANDOFF.md "Questions for Opus"; use `--safe` or a tuned params file next round |
+| Cash ~0 after the auction | only when must-win mode bid its hard cap (we owned nothing late in the auction and were contested) | expected insurance against ending without a store; nothing to change |
+| `rejoined` in the log | the bot was restarted during PLAYING | normal: it acts from the next tick, with the contracts it already had |
 
 ## 6. Local server for rehearsals
 

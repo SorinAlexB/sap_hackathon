@@ -51,10 +51,10 @@ Ported line by line from `SimulationEngine.java`, `ContractService.java`, `Contr
 Parks at `ceil(R)+1` when the shelf will be empty. Otherwise takes the static optimum and, when rivals share a zone, searches integer prices with a rollout of the local zone (own and rival ratings evolve under the twin's rules) over a horizon, weighing profit now against rating gained; then raises the price until willing demand fits the stock. Defaults: Horizon 400, Every 3 ticks, RivalWeight 1, MinMargin 0.05, Step 3. On the last tick unit cost is the salvage value (cheapest list price).
 
 ### `bot/agent/supply/` — contract policy
-Rolling contracts: cancel one tick before expiry when not needed, renew so the replacement delivers right after, size to expected sales plus a shelf buffer capped by free shelf, cheapest drill with free capacity, overbid up to the clearing drill's price only when a drill is contested, cancel stuck QUEUED contracts, last contract overruns the final tick by one, nothing signed when the cap makes delivery impossible. Defaults: BufferTicks 1, DurCap 12, MinDur 3, ReserveFrac 0.1, Overbid 0.5, CancelEarly true.
+Rolling contracts: cancel one tick before expiry when not needed, renew so the replacement delivers right after, size to expected sales plus a shelf buffer capped by free shelf, cheapest drill with free capacity, overbid up to the clearing drill's price only when a drill is contested, cancel stuck QUEUED contracts, last contract overruns the final tick by one, nothing signed when the cap makes delivery impossible. Defaults (from the experiments): BufferTicks 1, DurCap 40, MinDur 3, ReserveFrac 0.1, Overbid 0, CancelEarly true.
 
 ### `bot/agent/auction/` — auction policy
-Value of a store = forecast profit over the game (twin model, expected ownership of not-yet-sold neighbours). Reference prices = surplus over the first store that will go unowned, scaled so total spend fits total cash. A running estimate `rho` of (winning price / reference price) tracks how hard the field bids. Ceiling = profit minus the Monte-Carlo expected surplus of the best later store. One bid per round at the last safe moment (`SafeMs` + 100 ms), amount `min(ceiling, 1 + richest rival with an open slot, Aggr·rho·reference)`. **No-store guard:** if we own nothing and the remaining stores minus rivals' open slots drops below `DNQMargin`, it escalates from 3 s before the deadline and goes to a hard cap on the last shot. Defaults: Aggr 1.25, DNQMargin 2, MCSamples 48, CostDur 12, ReserveTicks 8, MaxFrac 0.9.
+Value of a store = forecast profit over the game (twin model, expected ownership of not-yet-sold neighbours). Reference prices = surplus over the first store that will go unowned, scaled so total spend fits total cash; `rho` tracks (winning price / reference price) and sets the expected price of later stores. Ceiling = profit minus the Monte-Carlo expected surplus of the best later store, capped by cash minus a working-capital reserve. **Bid amount:** one shot at the last safe moment (`SafeMs` + 100 ms) of `visible high bid + 1 + cover`, never above the ceiling or `1 + richest rival with an open slot`. Cover = `Aggr` × the `CoverQ` quantile of the late jumps observed so far (how much the high bid rose after our shot time in earlier rounds), or `PriorCover` × ceiling before 3 rounds of data. **No-store guard:** if we own nothing and the remaining stores minus rivals' open slots drops below `DNQMargin`, it bids from 3 s before the deadline, starting just above the high bid and doubling the cover after each cooldown, and bids the hard cap (cash minus one store's reserve) only if it is still not leading at the last safe shot. Defaults: Aggr 1.25, PriorCover 0.05, CoverQ 0.8, DNQMargin 2, MCSamples 48, CostDur 12, ReserveTicks 8, MaxFrac 0.9. `Decider.Log` writes one `auction` row per round.
 
 ### `bot/agent/twinbot/` — the composed Agent
 `OnAuction`: park price on every newly won store, then the auction decision. `OnTick`: observe the last tick (calibration and rival inference) → expected sales at the target price → supply plan → final prices given the stock that will be on the shelf. `Params{Auction, Pricing, Supply, Calibrate, Safe}` is JSON-serialisable; `Safe` turns off the rival model. `Bot.Log` receives a `price` row per store and tick.
@@ -94,7 +94,27 @@ Value of a store = forecast profit over the game (twin model, expected ownership
 
 ## 5. Results so far (real server unless stated)
 
-RESULTS_PLACEHOLDER
+All numbers below are from the final code (commit after `eabb232`).
+
+**Real server** (local, default map, 24 stores):
+
+| Game | Result |
+|---|---|
+| 8 teams: twin vs economist, sniper, maniac, supplyhog, tierurgency, ratingbuilder, cheapskate; 50 ticks × 500 ms | **1st, 342,062**; 2nd supplyhog 195,464; no rejected requests; replay through the twin identical on every tick |
+| 6 teams, server demandPerCustomer **1.66**, bot told 1.5 | **1st, 438,849** vs 272,185; calibrated to 1.66 by tick 3, confident in 94 of 100 rows (2 of 100 before the fix); stores bought for 5 and 4 |
+| 4 teams at 500, 1000 and 2000 ms ticks (Sonnet, before the auction change) | 1st every time; first delivery on tick 2 |
+| Soak, 20 games with injected timeouts and stream drops (Sonnet) | 20/20 clean: no crash, never without a store, no duplicate contract |
+| Cross-check (twin vs real server) | 4 games, 6 and 8 teams: cash, ratings, stock and final scores identical on every tick |
+
+**Simulator**, 8 maps × 3 lengths × 3 fields, 12 games per cell (864 candidate games): mixed field 234/288 wins, smart field
+251/288 wins, **0 games without a store** in both. Self-play (candidate vs copies): no-store only on the famine map
+(6 stores for 8 teams), at the structural minimum of 25% of seats.
+
+**Experiments** (`results/experiments.md`, paired A/B, 18 cells each): cancel-one-tick-early is worth +5.3% (+10% in
+50-tick games); rating-aware pricing +5.9% (+12% at 1800 ticks); contracts up to 40 ticks +3.8% vs 12; no overbid
+on drills +2.4%; the late-jump cover parameters have no effect in the simulator because no simulated opponent bids
+after our shot (they only matter against real teams). **Tuning** with the corrected objective found nothing better
+than these defaults over 64 paired games; `bot/params.best.json` = defaults.
 
 ## 6. Rules for the next person
 
@@ -102,7 +122,39 @@ RESULTS_PLACEHOLDER
 - Every money-spending path (bid, contract, cancel) needs a test that runs without the network.
 - `go test ./... -race` must be green before every commit.
 
-## 7. Questions for Opus (found while building; none blocks anything)
+## 6b. Opus review of Sonnet's work
+
+Sonnet's work is sound: the live client, the adapter's id mapping and view snapshots, the idempotent executor,
+the clock, the replay cross-check and the soak harness all hold up under review and real games. Found and fixed:
+
+1. **Restart mid-game ordered all supply twice** (`live/adapter.go`). The runbook says to restart the bot if it
+   dies; the restarted bot treated the reconnect snapshot as the start of PLAYING, reset the tick to 0 and planned
+   tick-0 contracts before the snapshot of the existing contracts arrived. Now a process that joins during PLAYING
+   acts on the next complete tick. Regression test `TestRestartMidGameDoesNotReplanFromScratch`.
+2. **The first auction round was valued with 0 cash** (`live/adapter.go`). Balances are 0 in LOBBY and the server
+   assigns the starting balance when the auction starts; the bot skipped round 1. Found through the new auction log.
+   Test `TestAuctionStartAssumesStartingBalance`.
+3. **`tools/experiments.py` produced empty results**: relative paths resolved from `bot/`, errors were discarded.
+4. **`cmd/tune` objective** (net worth / best rival) rewarded starving rivals on the drought map; its pick was
+   13.6% worse on held-out maps. Now: paired log gain over the defaults on the identical game.
+5. Restart during the AUCTION: stores already owned are marked as auctioned (unsold earlier rounds stay unknown).
+
+## 7. Questions for Opus, with answers
+
+1. *Economist cannot trade in long games* — fixed: `zoo.Economist.OnTick` now uses the cash-aware restock.
+2. *Cash after the auction too low* — the cause was the bid amount, not the reserve. The auction bid a
+   valuation-based "market price" (65–80k) while rivals paid 3–6, and must-win always bid the hard cap. Now it bids
+   the visible high bid plus a cover learned from late jumps, capped by the ceiling; must-win starts cheap and bids
+   the hard cap only if still contested at the last safe shot. Famine map wins went from 0–2 of 16 to 2–15 of 16
+   depending on the field; competition map 50 ticks from 8 to 14 of 16 (simulator, paired seeds).
+3. *Calibration rarely confident* — fixed: the stock at the shopping step is computed from the contracts active at
+   the start of the tick (it used the supply plan's forecast), and sold-out ticks bound demand from below. Real
+   server: confident in 92–94 of 100 rows, correct value 1.66 by tick 3.
+4. *Auction log* — added: one `auction` row per round (profit, later surplus, reference price, rho, ceiling, cover,
+   must-win, hard cap, budget).
+5. *baseline/naive bid once* — left as is: faithful to the reference bot.
+
+## 7b. Earlier question list (kept for history)
 
 1. **Economist cannot trade in long games.** It signs `MaxDuration` contracts (180 ticks at T=1800) whose up-front cost exceeds its cash, so every order is rejected and it ends at ~100,000. Evidence: `bot/arena` mixed field T=1800, Economist net worth 99,994. This made the plan's "7 Economists" field meaningless for long games, so the `smart` field now uses tierurgency/sniper/supplyhog/ratingbuilder (cash-aware). Decide whether to make `zoo.Economist` cash-aware too (I did not touch it).
 2. **Cash after the auction can be too low to run the supply plan.** In a real 8-team game the bot paid 79,552 for one store and had 19,085 cash at tick 0 for two stores; the supply policy then signed 3-tick contracts of 13–160 units every tick (3-tick contracts deliver once with cancel-early). Is `Auction.ReserveTicks` (8) too small, or should the supply plan prefer a longer contract with a smaller quantity over `dur--`? Log: any `*-twin.jsonl` from `tools/crosscheck.py`, rows `state` tick 0 and `action` with `act` 1.
@@ -110,9 +162,12 @@ RESULTS_PLACEHOLDER
 4. `twinbot` logs `price` rows but the auction's reference prices and `rho` are not logged, so the plan's "price paid ÷ forecast profit" chart cannot be drawn. Add a `Log` hook in `auction.Decider` if you want it.
 5. Opponent `baseline` and `naive` never recover from a failed first bid (they bid once). That is faithful to the reference bot, but it makes them weak fillers in tournaments.
 
-## 8. Open items for Opus (from the plan)
+## 8. Status of the plan
 
-- Read `results/experiments.md` and the tuning output; pick the final parameters (plan Task 13). The self-play question (does the pricing rule collapse margins at 1800 ticks against copies of itself) is answered by the `self` field of `bot/cmd/tourney`.
-- Shelf overflow (~1000 units per 300-tick game against Economists), tuned by `Supply.BufferTicks` and `DurCap`.
-- ZONE_PARALLEL auctions are not supported (plan Task 14); build only if the organisers announce it.
-- Review `bot/live/adapter.go` and `bot/live/executor.go`: they send real bids, contracts and cancellations.
+Done: Tasks 0–13 (Task 13: experiments read, parameters frozen, soak passed, runbook written).
+Open, only if needed:
+- **ZONE_PARALLEL auctions are not supported** (plan Task 14). Build it only if the organisers announce that mode.
+- The late-jump cover (`Auction.Aggr`, `CoverQ`, `PriorCover`) cannot be tuned in the simulator because no simulated
+  opponent bids after our last-moment shot. Watch the `auction` rows (`jumps`, `cover`) in round 1 of the event; if
+  stores are lost to late snipers, raise `Aggr` in the params file between rounds.
+- Self-play at 1800 ticks: copies of the bot share the market roughly evenly; no margin collapse was observed.
