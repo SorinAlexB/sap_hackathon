@@ -40,6 +40,14 @@ type Params struct {
 	RhoHiPrior float64 // prior ratio for premium stores (0 = RhoPrior)
 	SlotW      float64 // DNQ guard: weight of a rival's second open slot (1 = every slot will be filled; v3.2 behaviour)
 	LaterW     float64 // weight of the opportunity cost of later stores (0 = 1): we win only some of them
+
+	// DP replaces the opportunity-cost ceiling with a dynamic program over the rounds to come, using
+	// the clearing prices observed in live games (dp.go).
+	DP        bool
+	DPGrid    int     // cash and bid steps per starting balance (default 20 -> min 20)
+	DPReserve float64 // cash kept after a purchase, as a share of the starting balance
+	DPPenalty float64 // cost of ending without a store, in units of the best store's value (0 = 3)
+	DPObsW    float64 // weight of each round observed in this game against one prior sample (0 = 2)
 }
 
 // DefaultParams are the starting values before tuning.
@@ -50,7 +58,7 @@ func DefaultParams() Params {
 	// v3.3 (random search + held-out gate against the field distilled from the two live games): patient
 	// auction (DNQMargin 0, LaterW 1.072), +25%/+37% vs v3.2 on the game-15/live maps, famine +21..+32%,
 	// competition +6..+16%; bigzone/smart -7.5% (still 16/16 wins). Never a game without a store.
-	return Params{SlotW: 1, LaterW: 1.072, Depletion: true, MustWinEase: 0.92, Aggr: 5.7, RhoPrior: 0.53, PriorCover: 0.05, CoverQ: 0.77, DNQMargin: 0, MCSamples: 48, CostDur: 12, ReserveTicks: 4.8, MaxFrac: 0.99}
+	return Params{DP: true, DPGrid: 100, DPReserve: 0.03, SlotW: 1, LaterW: 1.072, Depletion: true, MustWinEase: 0.92, Aggr: 5.7, RhoPrior: 0.53, PriorCover: 0.05, CoverQ: 0.77, DNQMargin: 0, MCSamples: 48, CostDur: 12, ReserveTicks: 4.8, MaxFrac: 0.99}
 }
 
 // Decider is the auction policy for one team.
@@ -372,6 +380,15 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 		profit[s] = va.Profit(s, v.Me)
 	}
 	profit[r.Store] = va.Profit(r.Store, v.Me)
+	if d.P.DP {
+		amt, val := d.planDP(v, r, profit)
+		d.plan.amount, d.plan.ceiling, d.plan.cover = amt, amt, 1e15
+		if d.Log != nil {
+			d.Log("auction", map[string]interface{}{"round": r.ID, "store": r.Store, "profit": math.Round(profit[r.Store]),
+				"dp": true, "bid": amt, "value": math.Round(val), "cash": me.Cash})
+		}
+		return
+	}
 	// profits from a neutral point of view drive the market's reference prices
 	neutral := map[int]float64{}
 	for s := range profit {
