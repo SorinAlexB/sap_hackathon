@@ -32,22 +32,26 @@ type Params struct {
 	OverlapPenalty float64 // portfolio: discount a second store by this share of its value times its zone overlap with ours
 	CrowdQ         float64 // >1: assume more of the unsold neighbours will be owned (crowded zones valued lower); 0 = 1
 
-	// TierRho learns the clearing-price ratio separately for premium stores (reference price at or
-	// above the median of the stores still to sell) and ordinary ones. Live games: premium stores
-	// cleared at 1.2-1.5x reference while ordinary ones went for almost nothing, and one blended ratio
-	// made the bot wait for cheap premium stores that never came.
-	TierRho    bool
-	RhoHiPrior float64 // prior ratio for premium stores (0 = RhoPrior)
-	SlotW      float64 // DNQ guard: weight of a rival's second open slot (1 = every slot will be filled; v3.2 behaviour)
-	LaterW     float64 // weight of the opportunity cost of later stores (0 = 1): we win only some of them
-
-	// DP replaces the opportunity-cost ceiling with a dynamic program over the rounds to come, using
-	// the clearing prices observed in live games (dp.go).
-	DP        bool
-	DPGrid    int     // cash and bid steps per starting balance (default 20 -> min 20)
-	DPReserve float64 // cash kept after a purchase, as a share of the starting balance
-	DPPenalty float64 // cost of ending without a store, in units of the best store's value (0 = 3)
-	DPObsW    float64 // weight of each round observed in this game against one prior sample (0 = 2)
+	// v4. Recorded 20-team games: every store earned 0.4-2M over 500 ticks while no store sold above
+	// 91k, so the auction is a fight over cash, not value. The winners kept only ~8% of their cash.
+	ReserveCap float64 // >0: total working-capital reserve at most this share of the starting balance
+	ShotFloor  float64 // >0: the late shot bids at least this share of the round's ceiling (late snipers
+	//                    outbid "high bid + cover"; a leader cannot raise)
+	// v5 tiered auction (tiered.go)
+	Tiered         bool
+	TieredMaxRatio float64 // use the tiered policy only while stores <= this x team slots
+	BigQ           float64 // stores at or above this quantile of expected population are "big"
+	BigFloor       float64 // a big-store shot bids at least this share of the limit
+	SecondKeep     float64 // while storeless, keep this share of the starting cash for a cheap second store
+	SmallFrac      float64 // most we pay for a small store, as a share of the starting cash
+	SmallMinQ      float64 // small stores below this quantile are not worth a slot
+	MidQ           float64 // while storeless, stores at or above this quantile (not big) get a medium shot (0 = off)
+	MidFrac        float64 // the medium shot, as a share of the starting cash (scaled by value)
+	RivalCap       bool    // never bid more than the richest rival that can still buy, plus 1
+	SureFrac       float64 // take a sure win on a good store up to this share of the starting cash
+	MarketCost     bool    // value stores at the drill price that clears expected market demand (not the
+	//                 cheapest list price), scaled by the share of demand the drills can supply at all.
+	//                 Without it, spread-price and low-capacity maps are overvalued badly.
 }
 
 // DefaultParams are the starting values before tuning.
@@ -55,10 +59,12 @@ func DefaultParams() Params {
 	// Aggr 4 from round-2 Task 2: +6.2% against late snipers, no effect when nobody bids late
 	// MustWinEase 0.8 from round-2 Task 7: famine +47%/+36%, no store ever lost, unchanged elsewhere
 	// Depletion from round-3 Task 4: +5.1% growth, 7 of 9 cells significantly better (64 paired games each)
-	// v3.3 (random search + held-out gate against the field distilled from the two live games): patient
-	// auction (DNQMargin 0, LaterW 1.072), +25%/+37% vs v3.2 on the game-15/live maps, famine +21..+32%,
-	// competition +6..+16%; bigzone/smart -7.5% (still 16/16 wins). Never a game without a store.
-	return Params{DP: true, DPGrid: 100, DPReserve: 0.03, SlotW: 1, LaterW: 1.072, Depletion: true, MustWinEase: 0.92, Aggr: 5.7, RhoPrior: 0.53, PriorCover: 0.05, CoverQ: 0.77, DNQMargin: 0, MCSamples: 48, CostDur: 12, ReserveTicks: 4.8, MaxFrac: 0.99}
+	// ReserveCap 0.1 from the v4 simulator (cmd/sim, practice maps): +17% score, rank 4.8 -> 2.8
+	// ShotFloor 0.4: +2.7% over 1.0 (bidding the whole ceiling overpays in uncontested rounds)
+	// MarketCost: spread-price map -63% -> +54% vs v3.2, other maps unchanged
+	return Params{Depletion: true, MustWinEase: 0.8, Aggr: 4, RhoPrior: 1, PriorCover: 0.05, CoverQ: 0.8, DNQMargin: 2, MCSamples: 48, CostDur: 12, ReserveTicks: 8, MaxFrac: 0.9,
+		ReserveCap: 0.1, ShotFloor: 0.4, MarketCost: true,
+		Tiered: true, TieredMaxRatio: 1.1, BigQ: 0.9, BigFloor: 0.85, SecondKeep: 0.03, SmallFrac: 0.06, SmallMinQ: 0.3, RivalCap: true, SureFrac: 0.3}
 }
 
 // Decider is the auction policy for one team.
@@ -70,9 +76,6 @@ type Decider struct {
 	planStores int
 
 	rho     float64
-	rhoT    [2]float64      // TierRho: [ordinary, premium]
-	tierAt  map[int]int     // store -> tier when its round opened
-	tierNow map[int]int     // tier of each store in the current plan
 	seen    int             // closed rounds already folded into rho
 	refAt   map[int]float64 // store -> reference price when its round opened
 	round   int
@@ -86,7 +89,8 @@ type Decider struct {
 	paid   []int64 // winning prices of closed rounds
 
 	// Log receives one row per round decision when set.
-	Log func(kind string, fields map[string]interface{})
+	Log         func(kind string, fields map[string]interface{})
+	loggedRound int // round+1 of the last tiered log row
 }
 
 type roundPlan struct {
@@ -101,12 +105,7 @@ type roundPlan struct {
 
 // New returns an auction policy.
 func New(p Params, seed int64) *Decider {
-	hi := p.RhoHiPrior
-	if hi <= 0 {
-		hi = p.RhoPrior
-	}
-	return &Decider{P: p, rng: rand.New(rand.NewSource(seed)), rho: p.RhoPrior, rhoT: [2]float64{p.RhoPrior, hi},
-		tierAt: map[int]int{}, tierNow: map[int]int{}, refAt: map[int]float64{}, round: -1,
+	return &Decider{P: p, rng: rand.New(rand.NewSource(seed)), rho: p.RhoPrior, refAt: map[int]float64{}, round: -1,
 		hbShot: map[int]int64{}}
 }
 
@@ -119,7 +118,65 @@ func (d *Decider) unitCost(v agent.WorldView) float64 {
 	if dur < 3 {
 		dur = 3
 	}
-	return float64(v.MinListPrice()) * twin.CostPerDelivered(dur, true)
+	base := float64(v.MinListPrice())
+	if d.P.MarketCost {
+		if c, share := MarketSupply(v); distorted(base, c, share) {
+			base = c
+		}
+	}
+	return base * twin.CostPerDelivered(dur, true)
+}
+
+// distorted reports a market where the cheapest list price misleads: the drill that clears demand
+// is at least 25% dearer, or the drills cannot supply 90% of demand. Ordinary maps (drills within
+// ~20% of each other, ample capacity) keep the v3.2 valuation.
+func distorted(minList, clearing, share float64) bool {
+	return clearing >= 1.25*minList || share < 0.9
+}
+
+// MarketSupply estimates the list price of the drill that serves the last unit of the market's
+// demand once the stores are owned, and the share of that demand all drills together can supply.
+func MarketSupply(v agent.WorldView) (price float64, share float64) {
+	if len(v.Suppliers) == 0 {
+		return 0, 1
+	}
+	R := v.R()
+	owned := 1.0
+	if n := len(v.Stores); n > 0 {
+		owned = math.Min(1, float64(len(v.Teams)*v.P.MaxStoresPerTeam)/float64(n))
+	}
+	pop := 0.0
+	for _, z := range v.Zones {
+		if len(z.Stores) > 0 {
+			pop += float64(z.Pop) * math.Min(1, owned*float64(len(z.Stores))) // a zone buys once a store in it is owned
+		}
+	}
+	order := append([]agent.SupplierInfo(nil), v.Suppliers...)
+	sort.Slice(order, func(a, b int) bool { return order[a].Price < order[b].Price })
+	totalCap := 0.0
+	for _, d := range order {
+		totalCap += float64(d.Cap)
+	}
+	c := float64(order[0].Price)
+	demand := 0.0
+	for it := 0; it < 3; it++ { // demand at the static price depends on the cost, and the cost on demand
+		p := (R + c) / 2
+		demand = pop * v.P.DPC * math.Max(0, 1-p/math.Max(R, 1))
+		cum := 0.0
+		c = float64(order[len(order)-1].Price)
+		for _, d := range order {
+			cum += float64(d.Cap)
+			if cum >= demand {
+				c = float64(d.Price)
+				break
+			}
+		}
+	}
+	share = 1
+	if demand > 0 && totalCap < demand {
+		share = totalCap / demand
+	}
+	return c, share
 }
 
 // perTick is the expected profit per tick and units sold of store s for team me, assuming the
@@ -157,6 +214,7 @@ type Valuer struct {
 	overlap float64
 	pending map[int]bool
 	ticks   float64
+	share   float64 // share of demand the drills can supply
 }
 
 // NewValuer prepares valuation for the current auction state.
@@ -186,7 +244,13 @@ func (d *Decider) NewValuer(v agent.AuctionView) *Valuer {
 	if ticks < 0 {
 		ticks = 0
 	}
-	return &Valuer{v: v, c: d.unitCost(v.WorldView), qOwn: q, pending: pending, ticks: ticks, overlap: d.P.OverlapPenalty}
+	share := 1.0
+	if d.P.MarketCost {
+		if c, sh := MarketSupply(v.WorldView); distorted(float64(v.MinListPrice()), c, sh) {
+			share = sh
+		}
+	}
+	return &Valuer{v: v, c: d.unitCost(v.WorldView), qOwn: q, pending: pending, ticks: ticks, overlap: d.P.OverlapPenalty, share: share}
 }
 
 // Profit is the forecast game profit of adding store s to the stores team already owns.
@@ -210,7 +274,7 @@ func (va *Valuer) Profit(s int, team int) float64 {
 		p, _ := perTick(va.v.WorldView, o, mine, va.pending, va.qOwn, va.c)
 		with += p
 	}
-	value := (with - base) * va.ticks
+	value := (with - base) * va.ticks * va.share
 	if va.overlap > 0 && len(owned) > 0 {
 		// two stores in one zone are one correlated bet: discount by the share of the new store's
 		// population that lies in zones we already serve
@@ -238,7 +302,7 @@ func (va *Valuer) Profit(s int, team int) float64 {
 // Sales is the expected units per tick of store s (for the cash reserve).
 func (va *Valuer) Sales(s int) float64 {
 	_, sold := perTick(va.v.WorldView, s, map[int]bool{s: true}, va.pending, va.qOwn, va.c)
-	return sold
+	return sold * va.share
 }
 
 // ReferencePrices are budget-clearing prices for the stores still to be sold:
@@ -338,7 +402,7 @@ func (d *Decider) laterOutlook(v agent.AuctionView, profit, ref map[int]float64,
 			}
 			price := 0.0
 			if ri >= 0 {
-				price = math.Min(d.rhoOf(s)*ref[s], rs[ri].cash)
+				price = math.Min(d.rho*ref[s], rs[ri].cash)
 				if price > 0 {
 					rs[ri].slots-- // a rival takes it unless we outbid
 					if d.P.Depletion {
@@ -380,15 +444,6 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 		profit[s] = va.Profit(s, v.Me)
 	}
 	profit[r.Store] = va.Profit(r.Store, v.Me)
-	if d.P.DP {
-		amt, val := d.planDP(v, r, profit)
-		d.plan.amount, d.plan.ceiling, d.plan.cover = amt, amt, 1e15
-		if d.Log != nil {
-			d.Log("auction", map[string]interface{}{"round": r.ID, "store": r.Store, "profit": math.Round(profit[r.Store]),
-				"dp": true, "bid": amt, "value": math.Round(val), "cash": me.Cash})
-		}
-		return
-	}
 	// profits from a neutral point of view drive the market's reference prices
 	neutral := map[int]float64{}
 	for s := range profit {
@@ -397,18 +452,16 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 	perStoreReserve := d.P.ReserveTicks * va.Sales(r.Store) * float64(v.MinListPrice())
 	ref := ReferencePrices(v, neutral, perStoreReserve)
 	d.refAt[r.Store] = ref[r.Store]
-	d.setTiers(ref)
-	d.tierAt[r.Store] = d.tierNow[r.Store]
 
 	reserve := perStoreReserve * float64(me.Stores+1)
+	if d.P.ReserveCap > 0 {
+		reserve = math.Min(reserve, d.P.ReserveCap*float64(v.P.StartingBalance))
+	}
 	budget := float64(me.Cash) - reserve
 	if budget < float64(v.P.MinBid) {
 		budget = math.Min(float64(me.Cash), float64(v.P.MinBid))
 	}
 	later, secondPrice := d.laterOutlook(v, profit, ref, openSlots, budget)
-	if d.P.LaterW > 0 {
-		later *= d.P.LaterW
-	}
 	ceiling := math.Min(profit[r.Store]-later, d.P.MaxFrac*profit[r.Store])
 	ceiling = math.Min(ceiling, budget)
 	if openSlots >= 2 && d.P.PacingRate > 0 {
@@ -417,17 +470,12 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 		ceiling = math.Min(ceiling, budget-d.P.PacingRate*secondPrice)
 	}
 
-	rivalSlots, rich := 0.0, int64(0)
+	rivalSlots, rich := 0, int64(0)
 	for i, t := range v.Teams {
 		if i == v.Me || t.Stores >= v.P.MaxStoresPerTeam || t.Cash < v.P.MinBid {
 			continue
 		}
-		open := v.P.MaxStoresPerTeam - t.Stores
-		if t.Stores == 0 {
-			rivalSlots += 1 + d.slotW()*float64(open-1)
-		} else {
-			rivalSlots += d.slotW() * float64(open)
-		}
+		rivalSlots += v.P.MaxStoresPerTeam - t.Stores
 		if t.Cash > rich {
 			rich = t.Cash
 		}
@@ -441,7 +489,7 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 	d.plan.amount = int64(math.Floor(math.Min(ceiling, float64(guaranteed))))
 
 	// DNQ guard: rivals could take every remaining store
-	if me.Stores == 0 && float64(len(v.Remaining))-rivalSlots < float64(d.P.DNQMargin) {
+	if me.Stores == 0 && len(v.Remaining)-rivalSlots < d.P.DNQMargin {
 		d.plan.mustWin = true
 		// without a store the working-capital reserve protects nothing: keep at most a quarter of
 		// the cash for the first contracts and put the rest behind the store
@@ -468,54 +516,11 @@ func (d *Decider) prepare(v agent.AuctionView, r agent.Round) {
 	}
 	if d.Log != nil {
 		d.Log("auction", map[string]interface{}{"round": r.ID, "store": r.Store, "profit": math.Round(profit[r.Store]),
-			"later": math.Round(later), "ref": math.Round(ref[r.Store]), "rho": math.Round(d.rho*1000) / 1000, "rhoLo": math.Round(d.rhoT[0]*1000) / 1000, "rhoHi": math.Round(d.rhoT[1]*1000) / 1000,
+			"later": math.Round(later), "ref": math.Round(ref[r.Store]), "rho": math.Round(d.rho*1000) / 1000,
 			"ceiling": d.plan.ceiling, "cover": math.Round(d.plan.cover), "mustWin": d.plan.mustWin, "hardCap": d.plan.hardCap,
 			"budget": math.Round(budget), "jumps": len(d.jumps)})
 	}
 }
-
-func (d *Decider) slotW() float64 { return math.Max(0, d.P.SlotW) }
-
-// rhoOf is the expected clearing-price ratio for store s.
-func (d *Decider) rhoOf(s int) float64 {
-	if d.P.TierRho {
-		return d.rhoT[d.tierNow[s]]
-	}
-	return d.rho
-}
-
-// setTiers marks stores whose reference price is at or above the median of those still to sell premium.
-func (d *Decider) setTiers(ref map[int]float64) {
-	vals := make([]float64, 0, len(ref))
-	for _, x := range ref {
-		vals = append(vals, x)
-	}
-	sort.Float64s(vals)
-	med := 0.0
-	if len(vals) > 0 {
-		med = vals[len(vals)/2]
-	}
-	for s, x := range ref {
-		if x >= med && x > 0 {
-			d.tierNow[s] = 1
-		} else {
-			d.tierNow[s] = 0
-		}
-	}
-}
-
-// SeedTiers starts the tiered ratios from an earlier game (0 = keep).
-func (d *Decider) SeedTiers(lo, hi float64) {
-	if lo > 0 {
-		d.rhoT[0] = lo
-	}
-	if hi > 0 {
-		d.rhoT[1] = hi
-	}
-}
-
-// Tiers returns the learned [ordinary, premium] clearing-price ratios.
-func (d *Decider) Tiers() (float64, float64) { return d.rhoT[0], d.rhoT[1] }
 
 // Seed starts the policy from an earlier round's observations: late jumps and the clearing-price
 // ratio. A seeded policy uses learned cover from the first round instead of the prior.
@@ -575,9 +580,6 @@ func (d *Decider) learn(v agent.AuctionView) {
 		if ok && ref > 0 && c.Winner >= 0 {
 			ratio := math.Max(0.01, math.Min(3, float64(c.Price)/ref))
 			d.rho = 0.7*d.rho + 0.3*ratio
-			if t, ok := d.tierAt[c.Store]; ok {
-				d.rhoT[t] = 0.7*d.rhoT[t] + 0.3*ratio
-			}
 		}
 	}
 }
@@ -620,6 +622,11 @@ func (d *Decider) OnAuction(v agent.AuctionView) []agent.Bid {
 		d.prepare(v, r) // our cash or store count changed (a late result or correction): re-plan the round
 	}
 	d.observeShot(v, r)
+	if d.P.Tiered && float64(len(v.Stores)) <= d.P.TieredMaxRatio*float64(v.P.MaxStoresPerTeam*len(v.Teams)) {
+		// stores are scarce (the practice maps and live games: ~1 store per team slot): one big
+		// store late and cheap extras. On store-rich maps the v4 value bidding does better.
+		return d.tieredBid(v, r)
+	}
 	pl := d.plan
 	if v.Teams[v.Me].Stores >= v.P.MaxStoresPerTeam || r.Leader == v.Me {
 		return nil
@@ -672,6 +679,11 @@ func (d *Decider) OnAuction(v agent.AuctionView) []agent.Bid {
 	}
 	// one late shot: the visible high bid plus cover for a rival bidding after us, never above the ceiling
 	amount := r.HighBid + 1 + int64(pl.cover)
+	if d.P.ShotFloor > 0 {
+		if f := int64(d.P.ShotFloor * float64(pl.amount)); f > amount {
+			amount = f
+		}
+	}
 	if amount > pl.amount {
 		amount = pl.amount
 	}

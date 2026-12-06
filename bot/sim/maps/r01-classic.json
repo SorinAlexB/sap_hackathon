@@ -1,0 +1,325 @@
+{
+ "name": "r01-classic",
+ "description": "R01 Classic (test-maps), rebuilt from the local arena lobby",
+ "stores": [
+  {
+   "name": "S0",
+   "shelfCapacity": 470
+  },
+  {
+   "name": "S1",
+   "shelfCapacity": 510
+  },
+  {
+   "name": "S2",
+   "shelfCapacity": 430
+  },
+  {
+   "name": "S3",
+   "shelfCapacity": 530
+  },
+  {
+   "name": "S4",
+   "shelfCapacity": 400
+  },
+  {
+   "name": "S5",
+   "shelfCapacity": 760
+  },
+  {
+   "name": "S6",
+   "shelfCapacity": 760
+  },
+  {
+   "name": "S7",
+   "shelfCapacity": 680
+  },
+  {
+   "name": "S8",
+   "shelfCapacity": 740
+  },
+  {
+   "name": "S9",
+   "shelfCapacity": 510
+  },
+  {
+   "name": "S10",
+   "shelfCapacity": 430
+  },
+  {
+   "name": "S11",
+   "shelfCapacity": 470
+  },
+  {
+   "name": "S12",
+   "shelfCapacity": 480
+  },
+  {
+   "name": "S13",
+   "shelfCapacity": 530
+  },
+  {
+   "name": "S14",
+   "shelfCapacity": 680
+  },
+  {
+   "name": "S15",
+   "shelfCapacity": 460
+  },
+  {
+   "name": "S16",
+   "shelfCapacity": 740
+  },
+  {
+   "name": "S17",
+   "shelfCapacity": 400
+  },
+  {
+   "name": "S18",
+   "shelfCapacity": 760
+  },
+  {
+   "name": "S19",
+   "shelfCapacity": 530
+  },
+  {
+   "name": "S20",
+   "shelfCapacity": 510
+  },
+  {
+   "name": "S21",
+   "shelfCapacity": 740
+  },
+  {
+   "name": "S22",
+   "shelfCapacity": 610
+  },
+  {
+   "name": "S23",
+   "shelfCapacity": 510
+  },
+  {
+   "name": "S24",
+   "shelfCapacity": 680
+  },
+  {
+   "name": "S25",
+   "shelfCapacity": 480
+  },
+  {
+   "name": "S26",
+   "shelfCapacity": 510
+  },
+  {
+   "name": "S27",
+   "shelfCapacity": 510
+  },
+  {
+   "name": "S28",
+   "shelfCapacity": 610
+  },
+  {
+   "name": "S29",
+   "shelfCapacity": 610
+  },
+  {
+   "name": "S30",
+   "shelfCapacity": 400
+  },
+  {
+   "name": "S31",
+   "shelfCapacity": 510
+  },
+  {
+   "name": "S32",
+   "shelfCapacity": 460
+  },
+  {
+   "name": "S33",
+   "shelfCapacity": 680
+  },
+  {
+   "name": "S34",
+   "shelfCapacity": 760
+  },
+  {
+   "name": "S35",
+   "shelfCapacity": 470
+  },
+  {
+   "name": "S36",
+   "shelfCapacity": 610
+  },
+  {
+   "name": "S37",
+   "shelfCapacity": 530
+  },
+  {
+   "name": "S38",
+   "shelfCapacity": 740
+  },
+  {
+   "name": "S39",
+   "shelfCapacity": 430
+  }
+ ],
+ "zones": [
+  {
+   "name": "Z0",
+   "population": 690,
+   "stores": [
+    "S7",
+    "S14",
+    "S24",
+    "S33"
+   ]
+  },
+  {
+   "name": "Z1",
+   "population": 470,
+   "stores": [
+    "S15",
+    "S29",
+    "S32",
+    "S36"
+   ]
+  },
+  {
+   "name": "Z2",
+   "population": 620,
+   "stores": [
+    "S22",
+    "S28",
+    "S29",
+    "S36"
+   ]
+  },
+  {
+   "name": "Z3",
+   "population": 520,
+   "stores": [
+    "S1",
+    "S6",
+    "S23",
+    "S27"
+   ]
+  },
+  {
+   "name": "Z4",
+   "population": 480,
+   "stores": [
+    "S0",
+    "S11",
+    "S33",
+    "S35"
+   ]
+  },
+  {
+   "name": "Z5",
+   "population": 750,
+   "stores": [
+    "S8",
+    "S16",
+    "S21",
+    "S38"
+   ]
+  },
+  {
+   "name": "Z6",
+   "population": 520,
+   "stores": [
+    "S9",
+    "S20",
+    "S26",
+    "S31"
+   ]
+  },
+  {
+   "name": "Z7",
+   "population": 770,
+   "stores": [
+    "S5",
+    "S6",
+    "S18",
+    "S34"
+   ]
+  },
+  {
+   "name": "Z8",
+   "population": 410,
+   "stores": [
+    "S0",
+    "S4",
+    "S17",
+    "S30"
+   ]
+  },
+  {
+   "name": "Z9",
+   "population": 440,
+   "stores": [
+    "S2",
+    "S10",
+    "S21",
+    "S39"
+   ]
+  },
+  {
+   "name": "Z10",
+   "population": 490,
+   "stores": [
+    "S12",
+    "S19",
+    "S25",
+    "S31"
+   ]
+  },
+  {
+   "name": "Z11",
+   "population": 540,
+   "stores": [
+    "S3",
+    "S13",
+    "S19",
+    "S37"
+   ]
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "D0",
+   "pricePerUnit": 25,
+   "capacityPerTick": 1892
+  },
+  {
+   "name": "D1",
+   "pricePerUnit": 25,
+   "capacityPerTick": 1705
+  },
+  {
+   "name": "D2",
+   "pricePerUnit": 26,
+   "capacityPerTick": 1879
+  },
+  {
+   "name": "D3",
+   "pricePerUnit": 22,
+   "capacityPerTick": 1888
+  },
+  {
+   "name": "D4",
+   "pricePerUnit": 25,
+   "capacityPerTick": 1715
+  },
+  {
+   "name": "D5",
+   "pricePerUnit": 20,
+   "capacityPerTick": 1959
+  },
+  {
+   "name": "D6",
+   "pricePerUnit": 19,
+   "capacityPerTick": 1530
+  }
+ ]
+}

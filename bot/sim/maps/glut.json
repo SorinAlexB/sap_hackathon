@@ -1,0 +1,381 @@
+{
+ "name": "Store glut",
+ "description": "48 stores, 16 zones, some single-store zones",
+ "stores": [
+  {
+   "name": "Vesper Salt Shop",
+   "shelfCapacity": 160
+  },
+  {
+   "name": "Kestrel Waystation",
+   "shelfCapacity": 180
+  },
+  {
+   "name": "Iron Salt Shop",
+   "shelfCapacity": 180
+  },
+  {
+   "name": "Iron Spice Vault",
+   "shelfCapacity": 160
+  },
+  {
+   "name": "Pale Exchange",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Night Outfitter",
+   "shelfCapacity": 160
+  },
+  {
+   "name": "Night Market",
+   "shelfCapacity": 190
+  },
+  {
+   "name": "Vesper Waystation",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Pale Market",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Gilded Depot",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Basalt Salt Shop",
+   "shelfCapacity": 180
+  },
+  {
+   "name": "Zephyr Waystation",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Flint Trading Post",
+   "shelfCapacity": 160
+  },
+  {
+   "name": "Dune Trading Post",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Haze Exchange",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Gilded Salt Shop",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Dune Exchange",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Pale Waystation",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Haze Outfitter",
+   "shelfCapacity": 160
+  },
+  {
+   "name": "Xeric Waystation",
+   "shelfCapacity": 160
+  },
+  {
+   "name": "Rust Market",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Jade Market",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Iron Waystation",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Saffron Trading Post",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Mirage Exchange",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Zephyr Salt Shop",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Tamarisk Depot",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Night Trading Post",
+   "shelfCapacity": 170
+  },
+  {
+   "name": "Xeric Exchange",
+   "shelfCapacity": 160
+  },
+  {
+   "name": "Tamarisk Market",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Basalt Spice Vault",
+   "shelfCapacity": 160
+  },
+  {
+   "name": "Ember Waystation",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Haze Depot",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Vesper Waystation 34",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Cinder Salt Shop",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Night Depot",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Dune Salt Shop",
+   "shelfCapacity": 180
+  },
+  {
+   "name": "Umber Salt Shop",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Ochre Salt Shop",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Basalt Salt Shop 40",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Pale Salt Shop",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Saffron Outfitter",
+   "shelfCapacity": 200
+  },
+  {
+   "name": "Quartz Depot",
+   "shelfCapacity": 190
+  },
+  {
+   "name": "Haze Trading Post",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Cinder Outfitter",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Night Waystation",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Tamarisk Outfitter",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Wadi Market",
+   "shelfCapacity": 150
+  }
+ ],
+ "zones": [
+  {
+   "name": "Dune Reach",
+   "population": 158,
+   "stores": [
+    "Haze Depot"
+   ]
+  },
+  {
+   "name": "Wadi Hollow",
+   "population": 86,
+   "stores": [
+    "Cinder Salt Shop"
+   ]
+  },
+  {
+   "name": "Vesper Basin",
+   "population": 238,
+   "stores": [
+    "Saffron Outfitter"
+   ]
+  },
+  {
+   "name": "Amber Basin",
+   "population": 168,
+   "stores": [
+    "Vesper Waystation 34"
+   ]
+  },
+  {
+   "name": "Basalt Pass",
+   "population": 200,
+   "stores": [
+    "Iron Spice Vault"
+   ]
+  },
+  {
+   "name": "Yellow Basin",
+   "population": 229,
+   "stores": [
+    "Dune Trading Post",
+    "Haze Exchange",
+    "Night Trading Post"
+   ]
+  },
+  {
+   "name": "Lantern Pass",
+   "population": 66,
+   "stores": [
+    "Ember Waystation",
+    "Dune Exchange",
+    "Vesper Waystation"
+   ]
+  },
+  {
+   "name": "Tamarisk Reach",
+   "population": 107,
+   "stores": [
+    "Jade Market",
+    "Basalt Salt Shop 40",
+    "Ochre Salt Shop",
+    "Pale Waystation"
+   ]
+  },
+  {
+   "name": "Ember Reach",
+   "population": 137,
+   "stores": [
+    "Saffron Trading Post",
+    "Umber Salt Shop",
+    "Tamarisk Depot",
+    "Flint Trading Post",
+    "Vesper Salt Shop"
+   ]
+  },
+  {
+   "name": "Flint Reach",
+   "population": 213,
+   "stores": [
+    "Basalt Salt Shop",
+    "Quartz Depot",
+    "Night Outfitter"
+   ]
+  },
+  {
+   "name": "Tamarisk Basin",
+   "population": 164,
+   "stores": [
+    "Pale Salt Shop",
+    "Pale Exchange",
+    "Gilded Depot",
+    "Haze Trading Post"
+   ]
+  },
+  {
+   "name": "Dune Plateau",
+   "population": 111,
+   "stores": [
+    "Night Depot",
+    "Zephyr Waystation",
+    "Night Waystation"
+   ]
+  },
+  {
+   "name": "Zephyr Basin",
+   "population": 206,
+   "stores": [
+    "Iron Waystation",
+    "Iron Salt Shop",
+    "Xeric Waystation",
+    "Tamarisk Outfitter"
+   ]
+  },
+  {
+   "name": "Saffron Refuge",
+   "population": 174,
+   "stores": [
+    "Cinder Outfitter",
+    "Zephyr Salt Shop",
+    "Pale Market",
+    "Rust Market"
+   ]
+  },
+  {
+   "name": "Haze Refuge",
+   "population": 235,
+   "stores": [
+    "Dune Salt Shop",
+    "Night Market",
+    "Kestrel Waystation",
+    "Wadi Market"
+   ]
+  },
+  {
+   "name": "Ember Pass",
+   "population": 186,
+   "stores": [
+    "Haze Outfitter",
+    "Xeric Exchange",
+    "Mirage Exchange",
+    "Basalt Spice Vault",
+    "Gilded Salt Shop",
+    "Tamarisk Market"
+   ]
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Cinder Spice Company",
+   "pricePerUnit": 26,
+   "capacityPerTick": 663
+  },
+  {
+   "name": "Cinder Caravan",
+   "pricePerUnit": 18,
+   "capacityPerTick": 683
+  },
+  {
+   "name": "Umber Carriers",
+   "pricePerUnit": 23,
+   "capacityPerTick": 782
+  },
+  {
+   "name": "Vesper Drill Works",
+   "pricePerUnit": 26,
+   "capacityPerTick": 594
+  },
+  {
+   "name": "Mirage Drill Works",
+   "pricePerUnit": 18,
+   "capacityPerTick": 808
+  },
+  {
+   "name": "Rust Carriers",
+   "pricePerUnit": 21,
+   "capacityPerTick": 739
+  },
+  {
+   "name": "Wadi Cooperative",
+   "pricePerUnit": 23,
+   "capacityPerTick": 758
+  }
+ ]
+}

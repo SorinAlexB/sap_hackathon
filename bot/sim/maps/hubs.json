@@ -1,0 +1,167 @@
+{
+ "name": "One big zone + hubs",
+ "description": "",
+ "stores": [
+  {
+   "name": "Yellow Spice Vault",
+   "shelfCapacity": 300
+  },
+  {
+   "name": "Ember Waystation",
+   "shelfCapacity": 300
+  },
+  {
+   "name": "Dune Market",
+   "shelfCapacity": 300
+  },
+  {
+   "name": "Dune Salt Shop",
+   "shelfCapacity": 300
+  },
+  {
+   "name": "Mirage Salt Shop",
+   "shelfCapacity": 300
+  },
+  {
+   "name": "Umber Salt Shop",
+   "shelfCapacity": 300
+  },
+  {
+   "name": "Xeric Trading Post",
+   "shelfCapacity": 300
+  },
+  {
+   "name": "Dune Salt Shop 8",
+   "shelfCapacity": 300
+  },
+  {
+   "name": "Quartz Waystation",
+   "shelfCapacity": 400
+  },
+  {
+   "name": "Cinder Depot",
+   "shelfCapacity": 400
+  },
+  {
+   "name": "Vesper Outfitter",
+   "shelfCapacity": 400
+  },
+  {
+   "name": "Yellow Outfitter",
+   "shelfCapacity": 400
+  },
+  {
+   "name": "Pale Salt Shop",
+   "shelfCapacity": 400
+  },
+  {
+   "name": "Kestrel Trading Post",
+   "shelfCapacity": 400
+  }
+ ],
+ "zones": [
+  {
+   "name": "Great Basin",
+   "population": 2000,
+   "stores": [
+    "Yellow Spice Vault",
+    "Ember Waystation",
+    "Dune Market",
+    "Dune Salt Shop",
+    "Mirage Salt Shop",
+    "Umber Salt Shop",
+    "Xeric Trading Post",
+    "Dune Salt Shop 8"
+   ]
+  },
+  {
+   "name": "Amber Refuge",
+   "population": 101,
+   "stores": [
+    "Pale Salt Shop"
+   ]
+  },
+  {
+   "name": "Basalt Refuge",
+   "population": 100,
+   "stores": [
+    "Cinder Depot",
+    "Yellow Outfitter",
+    "Kestrel Trading Post"
+   ]
+  },
+  {
+   "name": "Cinder Refuge",
+   "population": 90,
+   "stores": [
+    "Quartz Waystation",
+    "Vesper Outfitter",
+    "Yellow Outfitter"
+   ]
+  },
+  {
+   "name": "Dune Refuge",
+   "population": 106,
+   "stores": [
+    "Cinder Depot",
+    "Yellow Outfitter"
+   ]
+  },
+  {
+   "name": "Ember Refuge",
+   "population": 85,
+   "stores": [
+    "Quartz Waystation",
+    "Cinder Depot",
+    "Vesper Outfitter"
+   ]
+  },
+  {
+   "name": "Flint Refuge",
+   "population": 109,
+   "stores": [
+    "Quartz Waystation",
+    "Cinder Depot",
+    "Vesper Outfitter",
+    "Yellow Outfitter"
+   ]
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Amber Supply Cooperative",
+   "pricePerUnit": 23,
+   "capacityPerTick": 746
+  },
+  {
+   "name": "Sandfire Spice Company",
+   "pricePerUnit": 18,
+   "capacityPerTick": 593
+  },
+  {
+   "name": "Lantern Carriers",
+   "pricePerUnit": 22,
+   "capacityPerTick": 724
+  },
+  {
+   "name": "Mirage Caravan",
+   "pricePerUnit": 19,
+   "capacityPerTick": 621
+  },
+  {
+   "name": "Saltglass Supply Cooperative",
+   "pricePerUnit": 23,
+   "capacityPerTick": 757
+  },
+  {
+   "name": "Dawnfire Caravan",
+   "pricePerUnit": 24,
+   "capacityPerTick": 793
+  },
+  {
+   "name": "Frankincense Trade Combine",
+   "pricePerUnit": 24,
+   "capacityPerTick": 793
+  }
+ ]
+}

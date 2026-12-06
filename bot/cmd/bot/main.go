@@ -37,14 +37,30 @@ func main() {
 	tickMs := flag.Int("tick-ms", 2000, "tick interval in ms")
 	paramsFile := flag.String("params", "", "JSON file with twinbot.Params")
 	safe := flag.Bool("safe", false, "closed-form fallbacks only: static price, no rival model")
-	logPath := flag.String("log", "", "JSONL decision/request log file")
+	logPath := flag.String("log", "round.jsonl", "JSONL decision/request log file (\"\" = none)")
 	memPath := flag.String("memory", "", "file with what earlier rounds learned: read at start, rewritten when the game ends")
 	chaosTimeout := flag.Float64("chaos-timeout", 0, "soak test: probability that a request gets no usable response")
 	chaosLatency := flag.Int("chaos-latency", 0, "rehearsal: extra milliseconds before every request (network latency)")
 	chaosJitter := flag.Int("chaos-jitter", 0, "rehearsal: plus up to this many random milliseconds")
 	chaosKill := flag.Duration("chaos-kill", 0, "soak test: mean time between forced SSE disconnects")
 	seed := flag.Int64("seed", time.Now().UnixNano(), "random seed for the auction Monte Carlo")
+	legacy := flag.Bool("legacy", false, "play exactly like v3.2 (every v4 change off); --params still applies on top")
+	printParams := flag.Bool("print-params", false, "print the effective twin parameters as JSON and exit")
 	flag.Parse()
+	if *printParams {
+		p := twinbot.DefaultParams()
+		if *legacy {
+			p = twinbot.LegacyParams()
+		}
+		if *paramsFile != "" {
+			if b, err := os.ReadFile(*paramsFile); err == nil {
+				json.Unmarshal(b, &p)
+			}
+		}
+		b, _ := json.MarshalIndent(p, "", "  ")
+		fmt.Println(string(b))
+		return
+	}
 	if *key == "" || *ticks <= 0 {
 		fmt.Fprintln(os.Stderr, "--api-key and --ticks are required")
 		os.Exit(2)
@@ -83,6 +99,9 @@ func main() {
 	switch *name {
 	case "twin":
 		p := twinbot.DefaultParams()
+		if *legacy {
+			p = twinbot.LegacyParams()
+		}
 		if *paramsFile != "" {
 			b, err := os.ReadFile(*paramsFile)
 			if err == nil {

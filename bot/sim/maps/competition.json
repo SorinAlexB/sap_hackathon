@@ -1,0 +1,466 @@
+{
+ "name": "Competition sized",
+ "description": "~20 teams",
+ "stores": [
+  {
+   "name": "Kestrel Market",
+   "shelfCapacity": 250
+  },
+  {
+   "name": "Yellow Outfitter",
+   "shelfCapacity": 430
+  },
+  {
+   "name": "Basalt Trading Post",
+   "shelfCapacity": 430
+  },
+  {
+   "name": "Wadi Outfitter",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Amber Outfitter",
+   "shelfCapacity": 430
+  },
+  {
+   "name": "Jade Exchange",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Flint Trading Post",
+   "shelfCapacity": 220
+  },
+  {
+   "name": "Night Trading Post",
+   "shelfCapacity": 310
+  },
+  {
+   "name": "Cinder Outfitter",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Pale Salt Shop",
+   "shelfCapacity": 370
+  },
+  {
+   "name": "Mirage Spice Vault",
+   "shelfCapacity": 220
+  },
+  {
+   "name": "Xeric Exchange",
+   "shelfCapacity": 160
+  },
+  {
+   "name": "Gilded Salt Shop",
+   "shelfCapacity": 180
+  },
+  {
+   "name": "Gilded Waystation",
+   "shelfCapacity": 250
+  },
+  {
+   "name": "Yellow Outfitter 15",
+   "shelfCapacity": 470
+  },
+  {
+   "name": "Jade Outfitter",
+   "shelfCapacity": 200
+  },
+  {
+   "name": "Ochre Salt Shop",
+   "shelfCapacity": 200
+  },
+  {
+   "name": "Flint Exchange",
+   "shelfCapacity": 170
+  },
+  {
+   "name": "Quartz Trading Post",
+   "shelfCapacity": 260
+  },
+  {
+   "name": "Amber Waystation",
+   "shelfCapacity": 200
+  },
+  {
+   "name": "Vesper Outfitter",
+   "shelfCapacity": 180
+  },
+  {
+   "name": "Haze Waystation",
+   "shelfCapacity": 250
+  },
+  {
+   "name": "Iron Trading Post",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Cinder Outfitter 24",
+   "shelfCapacity": 200
+  },
+  {
+   "name": "Night Waystation",
+   "shelfCapacity": 170
+  },
+  {
+   "name": "Haze Outfitter",
+   "shelfCapacity": 250
+  },
+  {
+   "name": "Dune Spice Vault",
+   "shelfCapacity": 220
+  },
+  {
+   "name": "Ember Waystation",
+   "shelfCapacity": 170
+  },
+  {
+   "name": "Haze Market",
+   "shelfCapacity": 160
+  },
+  {
+   "name": "Dune Spice Vault 30",
+   "shelfCapacity": 230
+  },
+  {
+   "name": "Rust Waystation",
+   "shelfCapacity": 360
+  },
+  {
+   "name": "Umber Trading Post",
+   "shelfCapacity": 170
+  },
+  {
+   "name": "Kestrel Depot",
+   "shelfCapacity": 200
+  },
+  {
+   "name": "Mirage Outfitter",
+   "shelfCapacity": 380
+  },
+  {
+   "name": "Kestrel Exchange",
+   "shelfCapacity": 260
+  },
+  {
+   "name": "Vesper Depot",
+   "shelfCapacity": 200
+  },
+  {
+   "name": "Ember Waystation 37",
+   "shelfCapacity": 420
+  },
+  {
+   "name": "Vesper Depot 38",
+   "shelfCapacity": 150
+  },
+  {
+   "name": "Wadi Exchange",
+   "shelfCapacity": 200
+  },
+  {
+   "name": "Dune Salt Shop",
+   "shelfCapacity": 300
+  },
+  {
+   "name": "Wadi Exchange 41",
+   "shelfCapacity": 230
+  },
+  {
+   "name": "Iron Exchange",
+   "shelfCapacity": 190
+  },
+  {
+   "name": "Quartz Depot",
+   "shelfCapacity": 190
+  },
+  {
+   "name": "Quartz Exchange",
+   "shelfCapacity": 400
+  },
+  {
+   "name": "Flint Exchange 45",
+   "shelfCapacity": 170
+  },
+  {
+   "name": "Yellow Waystation",
+   "shelfCapacity": 240
+  },
+  {
+   "name": "Cinder Trading Post",
+   "shelfCapacity": 270
+  },
+  {
+   "name": "Cinder Depot",
+   "shelfCapacity": 290
+  },
+  {
+   "name": "Dune Depot",
+   "shelfCapacity": 200
+  },
+  {
+   "name": "Lantern Spice Vault",
+   "shelfCapacity": 250
+  },
+  {
+   "name": "Haze Waystation 51",
+   "shelfCapacity": 270
+  },
+  {
+   "name": "Lantern Spice Vault 52",
+   "shelfCapacity": 500
+  },
+  {
+   "name": "Kestrel Depot 53",
+   "shelfCapacity": 240
+  },
+  {
+   "name": "Saffron Depot",
+   "shelfCapacity": 210
+  },
+  {
+   "name": "Pale Outfitter",
+   "shelfCapacity": 210
+  },
+  {
+   "name": "Amber Salt Shop",
+   "shelfCapacity": 250
+  },
+  {
+   "name": "Zephyr Outfitter",
+   "shelfCapacity": 200
+  },
+  {
+   "name": "Vesper Waystation",
+   "shelfCapacity": 360
+  },
+  {
+   "name": "Kestrel Outfitter",
+   "shelfCapacity": 390
+  },
+  {
+   "name": "Mirage Market",
+   "shelfCapacity": 150
+  }
+ ],
+ "zones": [
+  {
+   "name": "Xeric Reach",
+   "population": 388,
+   "stores": [
+    "Night Trading Post",
+    "Ochre Salt Shop",
+    "Gilded Salt Shop",
+    "Cinder Outfitter",
+    "Quartz Exchange"
+   ]
+  },
+  {
+   "name": "Lantern Cistern",
+   "population": 418,
+   "stores": [
+    "Lantern Spice Vault 52",
+    "Cinder Outfitter 24",
+    "Haze Waystation",
+    "Kestrel Exchange"
+   ]
+  },
+  {
+   "name": "Pale Plateau",
+   "population": 330,
+   "stores": [
+    "Ember Waystation 37",
+    "Amber Waystation",
+    "Saffron Depot",
+    "Pale Outfitter"
+   ]
+  },
+  {
+   "name": "Basalt Cistern",
+   "population": 345,
+   "stores": [
+    "Vesper Waystation",
+    "Vesper Outfitter",
+    "Wadi Exchange",
+    "Kestrel Depot"
+   ]
+  },
+  {
+   "name": "Rust Plateau",
+   "population": 264,
+   "stores": [
+    "Dune Salt Shop",
+    "Haze Market",
+    "Vesper Depot 38",
+    "Umber Trading Post"
+   ]
+  },
+  {
+   "name": "Amber Reach",
+   "population": 428,
+   "stores": [
+    "Quartz Exchange",
+    "Gilded Waystation",
+    "Lantern Spice Vault",
+    "Kestrel Depot 53"
+   ]
+  },
+  {
+   "name": "Xeric Hollow",
+   "population": 411,
+   "stores": [
+    "Amber Outfitter",
+    "Yellow Waystation",
+    "Mirage Spice Vault",
+    "Pale Salt Shop"
+   ]
+  },
+  {
+   "name": "Zephyr Hollow",
+   "population": 433,
+   "stores": [
+    "Basalt Trading Post",
+    "Cinder Trading Post",
+    "Rust Waystation"
+   ]
+  },
+  {
+   "name": "Quartz Hollow",
+   "population": 392,
+   "stores": [
+    "Kestrel Outfitter",
+    "Dune Depot",
+    "Wadi Exchange 41",
+    "Mirage Outfitter"
+   ]
+  },
+  {
+   "name": "Lantern Hollow",
+   "population": 417,
+   "stores": [
+    "Yellow Outfitter",
+    "Dune Spice Vault",
+    "Haze Waystation 51",
+    "Lantern Spice Vault 52"
+   ]
+  },
+  {
+   "name": "Ember Plateau",
+   "population": 366,
+   "stores": [
+    "Mirage Outfitter",
+    "Zephyr Outfitter",
+    "Night Waystation",
+    "Yellow Outfitter 15"
+   ]
+  },
+  {
+   "name": "Gilded Cistern",
+   "population": 464,
+   "stores": [
+    "Yellow Outfitter 15",
+    "Cinder Depot",
+    "Quartz Trading Post",
+    "Ember Waystation 37"
+   ]
+  },
+  {
+   "name": "Pale Cistern",
+   "population": 343,
+   "stores": [
+    "Pale Salt Shop",
+    "Flint Exchange 45",
+    "Jade Outfitter",
+    "Kestrel Outfitter"
+   ]
+  },
+  {
+   "name": "Lantern Hollow 14",
+   "population": 361,
+   "stores": [
+    "Mirage Market",
+    "Flint Exchange",
+    "Ember Waystation",
+    "Basalt Trading Post",
+    "Yellow Outfitter"
+   ]
+  },
+  {
+   "name": "Jade Hollow",
+   "population": 290,
+   "stores": [
+    "Flint Trading Post",
+    "Dune Spice Vault 30",
+    "Amber Salt Shop"
+   ]
+  },
+  {
+   "name": "Xeric Basin",
+   "population": 283,
+   "stores": [
+    "Jade Exchange",
+    "Iron Trading Post",
+    "Wadi Outfitter",
+    "Dune Salt Shop"
+   ]
+  },
+  {
+   "name": "Kestrel Hollow",
+   "population": 310,
+   "stores": [
+    "Quartz Depot",
+    "Haze Outfitter",
+    "Kestrel Market"
+   ]
+  },
+  {
+   "name": "Kestrel Refuge",
+   "population": 457,
+   "stores": [
+    "Iron Exchange",
+    "Vesper Depot",
+    "Xeric Exchange",
+    "Night Trading Post",
+    "Vesper Waystation",
+    "Amber Outfitter"
+   ]
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Ember Drill Works",
+   "pricePerUnit": 22,
+   "capacityPerTick": 2120
+  },
+  {
+   "name": "Pale Cooperative",
+   "pricePerUnit": 21,
+   "capacityPerTick": 1633
+  },
+  {
+   "name": "Flint Caravan",
+   "pricePerUnit": 24,
+   "capacityPerTick": 1566
+  },
+  {
+   "name": "Lantern Caravan",
+   "pricePerUnit": 24,
+   "capacityPerTick": 1856
+  },
+  {
+   "name": "Rust Cooperative",
+   "pricePerUnit": 25,
+   "capacityPerTick": 1512
+  },
+  {
+   "name": "Mirage Caravan",
+   "pricePerUnit": 24,
+   "capacityPerTick": 2259
+  },
+  {
+   "name": "Kestrel Caravan",
+   "pricePerUnit": 26,
+   "capacityPerTick": 1622
+  }
+ ]
+}

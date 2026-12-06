@@ -3,7 +3,6 @@ package live
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"os"
 	"regexp"
 	"runtime/pprof"
@@ -82,7 +81,6 @@ type Runner struct {
 	beat                             atomic.Int64 // unix ms of the main loop's last iteration
 	rebuilt                          bool         // the world was re-read when the auction started
 	closedAt                         time.Time    // when the last auction round closed (older balance polls are stale)
-	waitNote                         bool         // "waiting for the next game" was reported
 	lastTickAt                       time.Time
 	tickGap                          time.Duration // smoothed time between tick events
 	supInFlight                      bool
@@ -502,15 +500,6 @@ func (r *Runner) onTickEvent(t *TickEvent, now time.Time) {
 	r.applyLeaderboard(t.Leaderboard)
 	switch t.Phase {
 	case "FINISHED":
-		if r.joined == "FINISHED" {
-			// started between games: this is the previous game's result, keep waiting for the next one
-			if !r.waitNote {
-				r.waitNote = true
-				r.logf("waiting", map[string]interface{}{"reason": "previous game finished"})
-				slog.Info("the previous game is finished; waiting for the next one to be published")
-			}
-			return
-		}
 		for i, e := range t.Leaderboard {
 			if e.TeamName == r.teamName {
 				r.logf("finished", map[string]interface{}{"tick": t.Tick, "rank": i + 1, "of": len(t.Leaderboard),
@@ -520,20 +509,8 @@ func (r *Runner) onTickEvent(t *TickEvent, now time.Time) {
 		r.finished = true
 		return
 	case "PLAYING":
-		if r.joined == "FINISHED" {
-			// a new game started playing before we saw its lobby or auction: read its world first
-			if err := r.rebuild(); err != nil {
-				r.logf("rebuild_failed", map[string]interface{}{"err": err.Error()})
-			}
-			r.rebuilt, r.joined = true, "PLAYING"
-		}
 		r.phase = "PLAYING"
 	default:
-		if r.joined == "FINISHED" {
-			r.joined, r.phase, r.rebuilt = "LOBBY", t.Phase, false // a new game: re-read the world at its auction
-			slog.Info("new game", "phase", t.Phase)
-			return
-		}
 		if r.phase == "" || r.phase == "LOBBY" {
 			r.phase = t.Phase
 		}

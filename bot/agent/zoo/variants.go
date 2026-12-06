@@ -28,25 +28,40 @@ func restock(v agent.TickView, m agent.OwnStore, price int64, buffer, fill float
 			live += c.Qty
 		}
 	}
+	// cancel contracts stuck in the queue: a queued contract that expires refunds nothing
+	// (real teams do not let that happen; without this every simple persona went bankrupt
+	// in the local 20-team game)
+	var out []agent.Action
+	for _, c := range v.Contracts {
+		if c.Store == m.ID && c.Status == twin.Queued && v.Tick-c.Submitted >= 3 {
+			out = append(out, agent.Action{Kind: agent.Cancel, ContractID: c.ID})
+			live -= c.Qty
+		}
+	}
 	need := int(float64(want)*buffer) - live
 	if limit := int(fill*float64(v.Stores[m.ID].Shelf)) - live; need > limit {
 		need = limit
 	}
 	if need <= 0 {
-		return nil
+		return out
 	}
 	order := make([]int, len(v.Suppliers))
 	for i := range order {
 		order[i] = i
 	}
 	sort.SliceStable(order, func(a, b int) bool { return v.Suppliers[order[a]].Price < v.Suppliers[order[b]].Price })
-	var out []agent.Action
 	var chosen []int
 	for _, i := range order {
 		if len(chosen) == nsup {
 			break
 		}
+		if v.Suppliers[i].Cap-v.Suppliers[i].Used <= 0 {
+			continue // full: the order would only sit in the queue
+		}
 		chosen = append(chosen, i)
+	}
+	if len(chosen) == 0 {
+		return out
 	}
 	share := (need + len(chosen) - 1) / len(chosen)
 	perTick := 0.0
@@ -65,9 +80,15 @@ func restock(v agent.TickView, m agent.OwnStore, price int64, buffer, fill float
 	// the full cost is charged up front: shorten the contract, then shrink it, to fit the cash
 	budget := 0.9 * float64(v.Teams[v.Me].Cash)
 	if perTick <= 0 {
-		return nil
+		return out
 	}
-	for dur > 2 && perTick*float64(dur) > budget {
+	// shorten at most to 12 ticks (or the game's cap): a 2-tick contract pays two ticks for one
+	// delivery, and short contracts on low cash spiral into bankruptcy; shrink the quantity instead
+	minDur := 12
+	if minDur > dur {
+		minDur = dur
+	}
+	for dur > minDur && perTick*float64(dur) > budget {
 		dur--
 	}
 	scale := 1.0
@@ -495,7 +516,9 @@ func (l *LateSniper) OnAuction(v agent.AuctionView) ([]agent.Bid, []agent.Action
 		return nil, nil
 	}
 	l.shot = true
-	limit := math.Min(0.6*storeValue(v.WorldView, r.Store), l.cashCap*float64(me.Cash))
+	// keep ~11k for stock, like the real late snipers (pi, Erikobot-1, Stefan 3 kept 8-15k):
+	// spending 90% of what is left on the second store left nothing to buy spice with
+	limit := math.Min(0.6*storeValue(v.WorldView, r.Store), math.Min(l.cashCap*float64(me.Cash), float64(me.Cash)-0.11*float64(v.P.StartingBalance)))
 	amt := int64(math.Min(l.share*storeValue(v.WorldView, r.Store), limit*l.share/0.6))
 	if amt <= r.HighBid {
 		amt = r.HighBid + 1
@@ -508,7 +531,7 @@ func (l *LateSniper) OnAuction(v agent.AuctionView) ([]agent.Bid, []agent.Action
 
 // Names lists every opponent ByName accepts.
 func Names() []string {
-	return []string{"naive", "baseline", "economist", "sniper", "ratingbuilder", "supplyhog", "maniac", "dumper", "cheapskate", "tierurgency", "latesniper"}
+	return []string{"naive", "baseline", "economist", "sniper", "ratingbuilder", "supplyhog", "maniac", "dumper", "cheapskate", "tierurgency", "latesniper", "leader", "midpack", "midlow", "grabber"}
 }
 
 // ByName builds an opponent; seed jitters its numeric parameters.
@@ -538,6 +561,14 @@ func ByName(name string, seed int64) (agent.Agent, bool) {
 		return NewTierUrgency(seed), true
 	case "latesniper":
 		return NewLateSniper(seed), true
+	case "leader":
+		return NewLeader(seed), true
+	case "midpack":
+		return NewMidpack(seed), true
+	case "midlow":
+		return NewMidpackLow(seed), true
+	case "grabber":
+		return NewGrabber(seed), true
 	}
 	return nil, false
 }

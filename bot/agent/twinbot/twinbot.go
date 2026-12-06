@@ -18,12 +18,41 @@ type Params struct {
 	Pricing   pricing.Params
 	Supply    supply.Params
 	Calibrate bool // learn DPC and K from our own sales
-	Safe      bool // closed-form fallbacks only: static price, no rival model
+
+	// v5 rating guard: until the last HarvestFrac of the game, never price above RatingGuard x the
+	// estimated zone average while our rating is below the ceiling (above it, RatingGuardTop: full
+	// fulfilment's +0.004/tick offsets a price up to ~8% over the average). Live game 20: our price sat
+	// 1-3 above the zone from tick 200, our rating lagged (3.5 vs 4.0+ at tick 300) and so did sales.
+	RatingGuard    float64 // 0 = off
+	RatingGuardTop float64
+	HarvestFrac    float64
+	Safe           bool // closed-form fallbacks only: static price, no rival model
 }
 
 // DefaultParams are the starting values before tuning.
 func DefaultParams() Params {
-	return Params{Auction: auction.DefaultParams(), Pricing: pricing.DefaultParams(), Supply: supply.DefaultParams(), Calibrate: true}
+	return Params{Auction: auction.DefaultParams(), Pricing: pricing.DefaultParams(), Supply: supply.DefaultParams(), Calibrate: true,
+		RatingGuard: 0.97, RatingGuardTop: 1.07, HarvestFrac: 0.12}
+}
+
+// LegacyParams reproduce the v3.2 bot exactly: every v4 feature switched off. Used by the simulator
+// as the baseline opponent, and usable live with --params as a fallback.
+func LegacyParams() Params {
+	p := DefaultParams()
+	p.Auction.ReserveCap, p.Auction.ShotFloor, p.Auction.MarketCost = 0, 0, false
+	p.Auction.Tiered = false
+	p.Supply.KeepSlot, p.Supply.RenewBump = false, 0
+	p.RatingGuard = 0
+	return p
+}
+
+// V4Params reproduce bot_v4: the v5 changes switched off.
+func V4Params() Params {
+	p := DefaultParams()
+	p.Auction.Tiered = false
+	p.RatingGuard = 0
+	p.Auction.RivalCap = false
+	return p
 }
 
 // Bot is the winner-bot Agent.
@@ -69,7 +98,6 @@ func (b *Bot) OnLobby(v agent.WorldView) {
 	dpc, k := v.P.DPC, v.P.K
 	if m := b.memory; m != nil && m.Similar(len(v.Stores), len(v.Teams)) {
 		b.auc.Seed(m.Jumps, m.Rho)
-		b.auc.SeedTiers(m.RhoLo, m.RhoHi)
 		if m.DPC > 0 && m.K > 0 {
 			dpc, k = m.DPC, m.K // calibration starts from what the last round measured
 		}
@@ -206,6 +234,7 @@ func (b *Bot) OnTick(v agent.TickView) []agent.Action {
 		}
 		atShop := plan.StockNext[m.ID]
 		p := b.price.Price(v, m.ID, c, atShop, rivalPrice)
+		p = b.ratingGuard(v, m.ID, p, c, atShop, rivalPrice)
 		if v.Tick >= v.P.PlayingTicks {
 			continue
 		}
@@ -220,4 +249,59 @@ func (b *Bot) OnTick(v agent.TickView) []agent.Action {
 	pv := v
 	b.prev = &pv
 	return acts
+}
+
+// ratingGuard caps the price at a share of the estimated zone average (see Params.RatingGuard).
+// It never prices below cost+5% or below the price that clears the stock on the shelf (an empty
+// shelf costs more rating than a high price).
+func (b *Bot) ratingGuard(v agent.TickView, store int, p int64, c float64, atShop int, rivalPrice func(int) float64) int64 {
+	if b.P.RatingGuard <= 0 || atShop <= 0 || float64(v.Tick) >= (1-b.P.HarvestFrac)*float64(v.P.PlayingTicks) {
+		return p
+	}
+	st := v.Stores[store]
+	sum, w := 0.0, 0.0
+	for _, z := range st.Zones {
+		var avg float64
+		if a, ok := b.riv.ZoneAvg[z]; ok && a > 0 {
+			avg = a
+		} else {
+			num, den := 0.0, 0.0
+			for _, j := range v.Zones[z].Stores {
+				if j != store && v.Stores[j].Owner >= 0 {
+					if _, known := b.riv.Price[j]; known {
+						num += v.Stores[j].Rating * rivalPrice(j)
+						den += v.Stores[j].Rating
+					}
+				}
+			}
+			if den == 0 {
+				continue
+			}
+			avg = num / den
+		}
+		sum += avg * float64(v.Zones[z].Pop)
+		w += float64(v.Zones[z].Pop)
+	}
+	if w == 0 {
+		return p
+	}
+	f := b.P.RatingGuard
+	if st.Rating >= v.P.MaxRating-0.01 {
+		f = b.P.RatingGuardTop
+	}
+	limit := int64(math.Floor(sum / w * f))
+	if floor := int64(math.Ceil(c * 1.05)); limit < floor {
+		limit = floor
+	}
+	pools := agent.Pools(v.WorldView, store)
+	for limit < p {
+		if willing, _ := twin.StoreSales(pools, limit, v.R(), atShop); willing <= atShop {
+			break
+		}
+		limit++ // too cheap for the stock we have: raise until the shelf clears
+	}
+	if limit < p {
+		return limit
+	}
+	return p
 }

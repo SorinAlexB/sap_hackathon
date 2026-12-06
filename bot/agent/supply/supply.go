@@ -22,14 +22,24 @@ type Params struct {
 	GapOverbid  float64 // on a contested drill at least 20% cheaper than the next one, offer this share of the gap
 	ShareBudget bool    // split the cash between stores by expected sales (instead of first store first)
 	EmptyCancel bool    // cancel a queued contract after one tick when the store is empty
+
+	// v4. Keep our place at the cheap drills. A renewal used to go only to drills with free capacity
+	// right now; our own expiring/cancelled contract frees its capacity only after the order is
+	// placed, so rivals' queued orders took the cheap drill and we drifted to the expensive ones
+	// (simulated: 85% of our volume at 22 while 18/19 were held by rivals). With KeepSlot the capacity
+	// we release this tick is credited to our own renewal at the same drill, which is queued with
+	// RenewBump above list so it activates before rivals queued at list price.
+	KeepSlot  bool
+	RenewBump int64
 }
 
 // DefaultParams are the starting values before tuning.
 func DefaultParams() Params {
 	// DurCap 40 and Overbid 0 from the paired A/B experiments in results/experiments.md (E5, E6b)
 	return Params{BufferTicks: 1, DurCap: 40, MinDur: 3, ReserveFrac: 0.1, Overbid: 0, CancelEarly: true, MinCap: 2,
-		GapOverbid:  0.2,  // round-2 Task 5: +17%/+14% on the spread map, inactive without a 20% drill price gap
-		EmptyCancel: true} // live game 15: an order queued at tick 0 left a store empty; never worse in A/B
+		GapOverbid:  0.2,                // round-2 Task 5: +17%/+14% on the spread map, inactive without a 20% drill price gap
+		EmptyCancel: true,               // live game 15: an order queued at tick 0 left a store empty; never worse in A/B
+		KeepSlot:    true, RenewBump: 2} // v4 simulator: renew in place at the cheap drill
 }
 
 // Policy keeps per-drill experience between ticks.
@@ -140,6 +150,7 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 	for i, d := range v.Suppliers {
 		free[i] = d.Cap - d.Used
 	}
+	credit := make([]int, len(v.Suppliers)) // capacity our own expiring/cancelled contracts release
 	minList := v.MinListPrice()
 	pm := ClearingPrice(v.Suppliers, MarketDemand(v.WorldView, float64(minList)*1.1))
 	cash := v.Teams[v.Me].Cash
@@ -160,6 +171,11 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 			}
 		}
 		cancelled := map[int]bool{}
+		release := func(c twin.Contract) {
+			if s.P.KeepSlot && c.Status == twin.Active {
+				credit[c.Supplier] += c.Qty
+			}
+		}
 		// stuck QUEUED contracts: wait a little on long contracts, cancel otherwise
 		for _, c := range mine {
 			if c.Status != twin.Queued {
@@ -214,7 +230,14 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 					out.Actions = append(out.Actions, agent.Action{Kind: agent.Cancel, ContractID: c.ID})
 					cancelled[c.ID] = true
 					cash += twin.Refund(c, v.Tick, v.P.CancelPenaltyPct)
+					release(c)
 				}
+			}
+		}
+		// contracts expiring at the next step free their capacity for a renewal queued now
+		for _, c := range mine {
+			if !cancelled[c.ID] && c.Status == twin.Active && c.End == next && c.End <= T {
+				release(c)
 			}
 		}
 		// projected shelf at the next shopping step and after it
@@ -307,13 +330,16 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 				break
 			}
 			take := want
-			if free[i] < take {
-				take = free[i]
+			if avail := free[i] + credit[i]; avail < take {
+				take = avail
 			}
 			if take < 1 {
 				continue
 			}
 			o := offer(i)
+			if take > free[i] && s.P.RenewBump > 0 {
+				o += s.P.RenewBump // relies on capacity we release: beat rivals queued at list
+			}
 			dur := d
 			for dur > s.P.MinDur && float64(o)*float64(take)*float64(dur) > budget {
 				dur--
@@ -328,7 +354,15 @@ func (s *Policy) Plan(v agent.TickView, sales map[int]float64) Plan {
 			spent := o * int64(take) * int64(dur)
 			cash -= spent
 			budget -= float64(spent)
-			free[i] -= take
+			fromFree := take
+			if fromFree > free[i] {
+				fromFree = free[i]
+			}
+			if fromFree < 0 {
+				fromFree = 0
+			}
+			free[i] -= fromFree
+			credit[i] -= take - fromFree
 			want -= take
 		}
 	}
